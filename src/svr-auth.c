@@ -446,7 +446,7 @@ void send_msg_userauth_failure(int partial, int incrfail) {
 /* If the user is a member of DROPBEAR_SFTP_CHROOT_GROUP, chroot() into the
  * home directory while still root. The home directory must be owned by root
  * and not writable by group/other, like OpenSSH ChrootDirectory.
- * Must be called before svr_switch_user(). */
+ * Drops privileges here even when DROPBEAR_SVR_DROP_PRIVS is disabled. */
 void svr_sftp_chroot(void) {
 	struct group *gr = NULL;
 	struct stat st;
@@ -471,8 +471,11 @@ void svr_sftp_chroot(void) {
 		return;
 	}
 
-	if (getuid() != 0) {
+	if (getuid() != 0 || geteuid() != 0) {
 		dropbear_exit("sftp chroot for %s requires root", ses.authstate.pw_name);
+	}
+	if (ses.authstate.pw_uid == 0) {
+		dropbear_exit("sftp chroot requires a non-root account");
 	}
 	if (stat(ses.authstate.pw_dir, &st) < 0 || !S_ISDIR(st.st_mode)) {
 		dropbear_exit("sftp chroot: bad home '%s'", ses.authstate.pw_dir);
@@ -484,13 +487,28 @@ void svr_sftp_chroot(void) {
 	/* Supplementary groups have to be looked up before the chroot, there
 	 * is no /etc/group inside. The timezone is loaded for the same reason,
 	 * so that the session child can still print local times. */
-	if (initgroups(ses.authstate.pw_name, ses.authstate.pw_gid) < 0) {
+	if (initgroups(ses.authstate.pw_name, ses.authstate.pw_gid) < 0
+		|| setgid(ses.authstate.pw_gid) < 0) {
 		dropbear_exit("Error changing user group");
 	}
 	tzset();
 
-	if (chdir(ses.authstate.pw_dir) < 0 || chroot(ses.authstate.pw_dir) < 0 || chdir("/") < 0) {
+	if (chdir(ses.authstate.pw_dir) < 0 || chroot(".") < 0) {
 		dropbear_exit("sftp chroot to '%s' failed: %s", ses.authstate.pw_dir, strerror(errno));
+	}
+	/* Do not log, allocate memory, consult NSS, or run cleanup callbacks
+	 * inside the jail until all root credentials have been dropped. A
+	 * failed setuid must terminate directly, not through dropbear_exit().
+	 * No utmp saved gid is needed: these users cannot allocate a pty. */
+	if (setuid(ses.authstate.pw_uid) < 0
+		|| getuid() != ses.authstate.pw_uid
+		|| geteuid() != ses.authstate.pw_uid
+		|| getgid() != ses.authstate.pw_gid
+		|| getegid() != ses.authstate.pw_gid) {
+		_exit(EXIT_FAILURE);
+	}
+	if (chdir("/") < 0) {
+		dropbear_exit("sftp chroot: chdir failed");
 	}
 	dropbear_log(LOG_INFO, "User %s chrooted to '%s'", ses.authstate.pw_name, ses.authstate.pw_dir);
 	m_free(ses.authstate.pw_dir);
