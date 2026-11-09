@@ -27,6 +27,9 @@
 
 
 #include "includes.h"
+#if DROPBEAR_SFTP_CHROOT && defined(DROPBEAR_SFTP_INTERNAL) && DROPBEAR_SFTP_INTERNAL
+#include "svr-sftp.h"
+#endif
 #include "dbutil.h"
 #include "session.h"
 #include "buffer.h"
@@ -443,13 +446,60 @@ void send_msg_userauth_failure(int partial, int incrfail) {
 }
 
 #if DROPBEAR_SFTP_CHROOT
+/* Open the jail one component at a time. A user may own the final directory
+ * only when the configured command is handled by the built-in SFTP server.
+ * Its ancestors must remain root-controlled so that the jail cannot be
+ * replaced or moved. Never follow symlinks or re-resolve the checked path. */
+static int sftp_chroot_directory(void) {
+	struct stat st;
+	char *path, *component, *saveptr = NULL;
+	int fd, nextfd;
+	int internal = 0;
+
+#if defined(DROPBEAR_SFTP_INTERNAL) && DROPBEAR_SFTP_INTERNAL
+	internal = strcmp(DROPBEAR_SFTP_CHROOT_SERVER, SFTP_INTERNAL_NAME) == 0;
+#endif
+	if (ses.authstate.pw_dir[0] != '/') {
+		dropbear_exit("sftp chroot: home must be an absolute path");
+	}
+	path = m_strdup(ses.authstate.pw_dir);
+	fd = open("/", O_RDONLY | O_DIRECTORY);
+	if (fd < 0) {
+		dropbear_exit("sftp chroot: cannot open root directory");
+	}
+	for (component = strtok_r(path, "/", &saveptr); component;
+		component = strtok_r(NULL, "/", &saveptr)) {
+		if (strcmp(component, ".") == 0 || strcmp(component, "..") == 0) {
+			dropbear_exit("sftp chroot: dot components are not allowed");
+		}
+		if (fstat(fd, &st) < 0 || st.st_uid != 0
+			|| (st.st_mode & (S_IWGRP | S_IWOTH))) {
+			dropbear_exit("sftp chroot: home ancestors must be owned by root and not group/world writable");
+		}
+		nextfd = openat(fd, component, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+		if (nextfd < 0) {
+			dropbear_exit("sftp chroot: cannot open home component '%s'", component);
+		}
+		m_close(fd);
+		fd = nextfd;
+	}
+	m_free(path);
+	if (fstat(fd, &st) < 0 || !S_ISDIR(st.st_mode)) {
+		dropbear_exit("sftp chroot: bad home '%s'", ses.authstate.pw_dir);
+	}
+	if ((st.st_uid != 0 && !(internal && st.st_uid == ses.authstate.pw_uid))
+		|| (st.st_mode & (S_IWGRP | S_IWOTH))) {
+		dropbear_exit("sftp chroot: home must be owned by root (or the user for internal-sftp) and not group/world writable");
+	}
+	return fd;
+}
+
 /* If the user is a member of DROPBEAR_SFTP_CHROOT_GROUP, chroot() into the
- * home directory while still root. The home directory must be owned by root
- * and not writable by group/other, like OpenSSH ChrootDirectory.
+ * checked home directory and immediately drop all root credentials.
  * Drops privileges here even when DROPBEAR_SVR_DROP_PRIVS is disabled. */
 void svr_sftp_chroot(void) {
 	struct group *gr = NULL;
-	struct stat st;
+	int homefd;
 	char **mem = NULL;
 	int member = 0;
 
@@ -477,13 +527,7 @@ void svr_sftp_chroot(void) {
 	if (ses.authstate.pw_uid == 0) {
 		dropbear_exit("sftp chroot requires a non-root account");
 	}
-	if (stat(ses.authstate.pw_dir, &st) < 0 || !S_ISDIR(st.st_mode)) {
-		dropbear_exit("sftp chroot: bad home '%s'", ses.authstate.pw_dir);
-	}
-	if (st.st_uid != 0 || (st.st_mode & (S_IWGRP|S_IWOTH))) {
-		dropbear_exit("sftp chroot: '%s' must be owned by root and not group/world writable",
-				ses.authstate.pw_dir);
-	}
+	homefd = sftp_chroot_directory();
 	/* Supplementary groups have to be looked up before the chroot, there
 	 * is no /etc/group inside. The timezone is loaded for the same reason,
 	 * so that the session child can still print local times. */
@@ -493,7 +537,11 @@ void svr_sftp_chroot(void) {
 	}
 	tzset();
 
-	if (chdir(ses.authstate.pw_dir) < 0 || chroot(".") < 0) {
+	if (fchdir(homefd) < 0) {
+		dropbear_exit("sftp chroot: cannot enter home directory");
+	}
+	m_close(homefd);
+	if (chroot(".") < 0) {
 		dropbear_exit("sftp chroot to '%s' failed: %s", ses.authstate.pw_dir, strerror(errno));
 	}
 	/* Do not log, allocate memory, consult NSS, or run cleanup callbacks
@@ -583,14 +631,9 @@ void svr_switch_user(void) {
 	/* We can only change uid/gid as root ... */
 	if (getuid() == 0) {
 
-		if (setgid(ses.authstate.pw_gid) < 0) {
-			dropbear_exit("Error changing user group");
-		}
-		/* An sftp chroot user had groups set by svr_sftp_chroot(),
-		 * initgroups() would find no /etc/group inside the chroot */
-		if (!svr_sftp_chroot_user()
-			&& initgroups(ses.authstate.pw_name, 
-						ses.authstate.pw_gid) < 0) {
+		if ((setgid(ses.authstate.pw_gid) < 0) ||
+			(initgroups(ses.authstate.pw_name,
+						ses.authstate.pw_gid) < 0)) {
 			dropbear_exit("Error changing user group");
 		}
 

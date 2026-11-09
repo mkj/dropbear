@@ -364,7 +364,11 @@ group1 in Dropbear server too */
  * linked binary, or "internal-sftp" with the built-in sftp server
  * (DROPBEAR_SFTP_INTERNAL). Equivalent to OpenSSH ChrootDirectory %h with
  * ForceCommand internal-sftp.
- * The home directory must be owned by root and not group/world writable. */
+ * The home and all ancestors must not be group/world writable. Ancestors
+ * must be root-owned, with no symlinks or dot components in the home path.
+ * The home itself may also be owned by the user when DROPBEAR_SFTP_INTERNAL
+ * is enabled AND DROPBEAR_SFTP_CHROOT_SERVER is exactly "internal-sftp".
+ * Otherwise the home must be owned by root. UID 0 accounts are refused. */
 #define DROPBEAR_SFTP_CHROOT 0
 #define DROPBEAR_SFTP_CHROOT_GROUP "sftponly"
 #define DROPBEAR_SFTP_CHROOT_SERVER SFTPSERVER_PATH
