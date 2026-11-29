@@ -40,6 +40,8 @@ void free_kexpqhybrid_param(struct kex_pqhybrid_param *param) {
     }
     buf_free(param->concat_public);
     m_free(param);
+    /* curve25519 free already trimmed; do it again once KEM buffers are gone */
+    m_malloc_trim();
 }
 
 void kexpqhybrid_comb_key(struct kex_pqhybrid_param *param,

@@ -661,6 +661,9 @@ static void remove_channel(struct Channel * channel) {
 
 	update_channel_prio();
 
+	/* channel window buffers are the bulk of a finished transfer */
+	m_malloc_trim();
+
 	TRACE(("leave remove_channel"))
 }
 

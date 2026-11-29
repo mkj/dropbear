@@ -1,6 +1,34 @@
 #include "dbmalloc.h"
 #include "dbutil.h"
 
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
+/* glibc keeps the KEX/auth high-water mark in the arena after free().
+ * Ask it to release the top of the heap once spare space exceeds 64 KiB
+ * (packet buffers stay put), and drop the pad it would otherwise retain.
+ * malloc_trim() still runs at quiet points to punch holes out of the middle. */
+static void m_malloc_tune(void) {
+#if defined(__GLIBC__)
+	static int done = 0;
+	if (done) {
+		return;
+	}
+	done = 1;
+	mallopt(M_TRIM_THRESHOLD, 64 * 1024);
+	mallopt(M_TOP_PAD, 0);
+#endif
+}
+
+void m_malloc_trim(void) {
+#if defined(__GLIBC__)
+	m_malloc_tune();
+	malloc_trim(0);
+#else
+	/* musl and other libcs return large frees without an explicit trim. */
+#endif
+}
 
 void * m_calloc(size_t nmemb, size_t size) {
     if (SIZE_T_MAX / nmemb < size) {
@@ -29,6 +57,7 @@ void * m_malloc(size_t size) {
 
 	void* ret;
 
+	m_malloc_tune();
 	if (size == 0) {
 		dropbear_exit("m_malloc failed");
 	}
@@ -44,6 +73,7 @@ void * m_realloc(void* ptr, size_t size) {
 
 	void *ret;
 
+	m_malloc_tune();
 	if (size == 0) {
 		dropbear_exit("m_realloc failed");
 	}
@@ -132,6 +162,7 @@ void * m_malloc(size_t size) {
     char* mem = NULL;
     struct dbmalloc_header* header = NULL;
 
+    m_malloc_tune();
     if (size == 0 || size > 1e9) {
         dropbear_exit("m_malloc failed");
     }
@@ -151,6 +182,7 @@ void * m_malloc(size_t size) {
 void * m_realloc(void* ptr, size_t size) {
     char* mem = NULL;
     struct dbmalloc_header* header = NULL;
+    m_malloc_tune();
     if (size == 0 || size > 1e9) {
         dropbear_exit("m_realloc failed");
     }

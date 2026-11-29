@@ -10,6 +10,9 @@ void * m_calloc(size_t nmemb, size_t size);
 void * m_strdup(const char * str);
 void * m_realloc(void* ptr, size_t size);
 
+/* Return freed heap pages to the OS. No-op where malloc_trim is absent. */
+void m_malloc_trim(void);
+
 #if DROPBEAR_TRACKING_MALLOC
 void m_free_direct(void* ptr);
 void m_malloc_set_epoch(unsigned int epoch);

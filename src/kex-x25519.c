@@ -25,6 +25,7 @@ struct kex_curve25519_param *gen_kexcurve25519_param() {
 void free_kexcurve25519_param(struct kex_curve25519_param *param) {
     m_burn(param->priv, CURVE25519_LEN);
     m_free(param);
+    m_malloc_trim();
 }
 
 /* out must be CURVE25519_LEN */

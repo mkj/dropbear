@@ -402,6 +402,10 @@ static void gen_new_keys() {
 	m_burn(S2C_key, sizeof(S2C_key));
 	m_burn(&hs, sizeof(hash_state));
 
+	/* dh_K and the exchange hash are freed above. Drop that high-water
+	 * before the session sits idle in the main loop. */
+	m_malloc_trim();
+
 	TRACE(("leave gen_new_keys"))
 }
 

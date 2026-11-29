@@ -474,6 +474,9 @@ void send_msg_userauth_success() {
 	 * logins - a nasty situation. */							
 	m_close(svr_ses.childpipe);
 
+	/* pubkey/password verification allocated large temporaries */
+	m_malloc_trim();
+
 	TRACE(("leave send_msg_userauth_success"))
 
 }

@@ -59,6 +59,8 @@ void free_kexdh_param(struct kex_dh_param *param)
 {
     mp_clear_multi(&param->pub, &param->priv, NULL);
     m_free(param);
+    /* modexp temporaries are gone; release them before hostkey signing */
+    m_malloc_trim();
 }
 
 /* This function is fairly common between client/server, with some substitution

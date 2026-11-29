@@ -276,6 +276,9 @@ static void send_msg_kexdh_reply(mp_int *dh_e, buffer *q_c) {
 	/* the SSH_MSG_KEXDH_REPLY is done */
 	encrypt_packet();
 
+	/* hostkey signature buffers have been freed inside buf_put_sign() */
+	m_malloc_trim();
+
 	TRACE(("leave send_msg_kexdh_reply"))
 }
 

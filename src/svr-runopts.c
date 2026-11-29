@@ -734,6 +734,9 @@ void load_all_hostkeys() {
 	if (!any_keys) {
 		dropbear_exit("No hostkeys available. 'dropbear -R' may be useful or run dropbearkey.");
 	}
+
+	/* hostkey parsers allocate transient buffers the listener does not keep */
+	m_malloc_trim();
 }
 
 static void load_banner(void) {

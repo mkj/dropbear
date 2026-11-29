@@ -21,7 +21,7 @@ struct kex_ecdh_param *gen_kexecdh_param() {
 void free_kexecdh_param(struct kex_ecdh_param *param) {
     ecc_free(&param->key);
     m_free(param);
-
+    m_malloc_trim();
 }
 void kexecdh_comb_key(struct kex_ecdh_param *param, buffer *pub_them,
         sign_key *hostkey) {
