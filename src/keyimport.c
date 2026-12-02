@@ -530,6 +530,7 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 	struct openssh_key *key;
 	unsigned char *p;
 	int ret, id, len, flags;
+	unsigned int ulen;
 	int i, num_integers = 0;
 	sign_key *retval = NULL;
 	char *errmsg;
@@ -562,12 +563,12 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 		buf_setpos(blobbuf, 0);
 
 		/* limit length of public key blob */
-		len = buf_getint(blobbuf);
-		if (len > blobbuf->len - blobbuf->pos) {
+		ulen = buf_getint(blobbuf);
+		if (ulen > blobbuf->len - blobbuf->pos) {
 			errmsg = "Error parsing OpenSSH key";
 			goto ossh_error;
 		}
-		buf_setlen(blobbuf, blobbuf->pos + len);
+		buf_setlen(blobbuf, blobbuf->pos + ulen);
 
 		type = DROPBEAR_SIGNKEY_ANY;
 		if (buf_get_pub_key(blobbuf, retkey, &type)
