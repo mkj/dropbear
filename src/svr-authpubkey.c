@@ -538,27 +538,41 @@ out:
  * the home dir, otherwise it checks every path component. */
 static int checkpubkeyperms() {
 	char *path = authorized_keys_filepath(), *sep = NULL;
-	int ret = DROPBEAR_SUCCESS;
+	int ret = DROPBEAR_FAILURE;
 
 	TRACE(("enter checkpubkeyperms"))
 
 	/* Walk back up path checking permissions, stopping at either homedir,
 	 * or root if the path is outside of the homedir. */
-	while ((sep = strrchr(path, '/')) != NULL) {
-		if (sep == path) {	/* root directory */
-			sep++;
-		}
-		*sep = '\0';
-		if (checkfileperm(path) != DROPBEAR_SUCCESS) {
-			TRACE(("checkpubkeyperms: bad perm on %s", path))
-			ret = DROPBEAR_FAILURE;
-		}
-		if (strcmp(path, ses.authstate.pw_dir) == 0 || strcmp(path, "/") == 0) {
+	while (1) {
+		if (strlen(path) == 0) {
+			/* top */
+			ret = DROPBEAR_SUCCESS;
 			break;
 		}
+		if (checkfileperm(path) != DROPBEAR_SUCCESS) {
+			TRACE(("checkpubkeyperms: bad perm on %s", path))
+			break;
+		}
+
+		if (strcmp(path, ses.authstate.pw_dir) == 0) {
+			/* homedir */
+			TRACE(("homedir '%s'", path));
+			ret = DROPBEAR_SUCCESS;
+			break;
+		}
+
+		sep = strrchr(path, '/');
+		if (sep == NULL) {
+			/* top directory has been checked */
+			TRACE(("top"));
+			ret = DROPBEAR_SUCCESS;
+			break;
+		}
+		/* Drop the end path segment */
+		*sep = '\0';
 	}
 
-	/* all looks ok, return success */
 	m_free(path);
 
 	TRACE(("leave checkpubkeyperms"))
