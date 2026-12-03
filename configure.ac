@@ -524,7 +524,11 @@ AC_CHECK_FUNCS(utmpname)
 AC_CHECK_FUNCS(endutxent getutxent getutxid getutxline pututxline )
 AC_CHECK_FUNCS(setutxent utmpxname)
 AC_CHECK_FUNCS(logout updwtmp logwtmp)
-AC_CHECK_FUNCS(setresgid)
+
+AC_CHECK_FUNC(setresgid, found_setresgid_func=here)
+if test "t$found_setresgid_func" = there; then
+AC_DEFINE(HAVE_SETRESGID, 1, [setresgid() function])
+fi
 
 # Might be a macro. Might be sys/endian.h on BSDs
 AC_CHECK_HEADERS([endian.h])
@@ -932,6 +936,11 @@ if test "t$found_crypt_func" != there; then
 AC_MSG_NOTICE()
 AC_MSG_WARN([crypt() is not available, dropbear server will not have password authentication])
 AC_MSG_NOTICE([Some platforms require libcrypt-dev package or similar])
+fi
+
+if test "t$found_setresgid_func" != there; then
+AC_MSG_NOTICE()
+AC_MSG_WARN([setresgid() is not available, dropbear server will not have unix socket stream forwarding])
 fi
 
 AC_MSG_NOTICE()

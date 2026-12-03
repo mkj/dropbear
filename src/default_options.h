@@ -41,6 +41,21 @@ IMPORTANT: Some options will require "make clean" after changes */
 #define NON_INETD_MODE 1
 #define INETD_MODE 1
 
+/* Set this to 0 if your system does not have multiple user support.
+   (Linux kernel CONFIG_MULTIUSER option)
+   The resulting binary will not run on a normal system. */
+#define DROPBEAR_SVR_MULTIUSER 1
+
+/* Change server process to user privileges after authentication.
+ * This should always be used where possible, it requires setresgid() */
+#ifndef DROPBEAR_SVR_DROP_PRIVS
+#ifdef HAVE_SETRESGID
+#define DROPBEAR_SVR_DROP_PRIVS DROPBEAR_SVR_MULTIUSER
+#else
+#define DROPBEAR_SVR_DROP_PRIVS 0
+#endif
+#endif
+
 /* By default Dropbear will re-execute itself for each incoming connection so
    that memory layout may be re-randomised (ASLR) - exploiting
    vulnerabilities becomes harder. Re-exec causes slightly more memory use
@@ -73,8 +88,10 @@ IMPORTANT: Some options will require "make clean" after changes */
 
 #define DROPBEAR_SVR_LOCALTCPFWD 1
 #define DROPBEAR_SVR_REMOTETCPFWD 1
-#define DROPBEAR_SVR_LOCALSTREAMFWD 1
-#define DROPBEAR_SVR_REMOTESTREAMFWD 1
+
+/* Unix stream socket forwarding. This is insecure without drop-privs. */
+#define DROPBEAR_SVR_LOCALSTREAMFWD DROPBEAR_SVR_DROP_PRIVS
+#define DROPBEAR_SVR_REMOTESTREAMFWD DROPBEAR_SVR_DROP_PRIVS
 
 /* Enable Authentication Agent Forwarding */
 #define DROPBEAR_SVR_AGENTFWD 1
@@ -258,11 +275,6 @@ group1 in Dropbear server too */
  * authorized_keys file into account */
 #define DROPBEAR_SVR_PUBKEY_OPTIONS 1
 
-/* Set this to 0 if your system does not have multiple user support.
-   (Linux kernel CONFIG_MULTIUSER option)
-   The resulting binary will not run on a normal system. */
-#define DROPBEAR_SVR_MULTIUSER 1
-
 /* Client authentication options */
 #define DROPBEAR_CLI_PASSWORD_AUTH 1
 #define DROPBEAR_CLI_PUBKEY_AUTH 1
@@ -326,12 +338,6 @@ group1 in Dropbear server too */
  * If -T argument or MAX_AUTH_TRIES is larger that will be used instead.
 */
 #define MAX_PUBKEY_QUERIES 15
-
-/* Change server process to user privileges after authentication. */
-#ifndef DROPBEAR_SVR_DROP_PRIVS
-/* Default is enabled. Should only be disabled if platforms are incompatible */
-#define DROPBEAR_SVR_DROP_PRIVS DROPBEAR_SVR_MULTIUSER
-#endif
 
 /* Delay introduced before closing an unauthenticated session (seconds).
    Disabled by default, can be set to say 30 seconds to reduce the speed

@@ -7387,13 +7387,18 @@ then :
 
 fi
 
+
 ac_fn_c_check_func "$LINENO" "setresgid" "ac_cv_func_setresgid"
 if test "x$ac_cv_func_setresgid" = xyes
 then :
-  printf "%s\n" "#define HAVE_SETRESGID 1" >>confdefs.h
-
+  found_setresgid_func=here
 fi
 
+if test "t$found_setresgid_func" = there; then
+
+printf "%s\n" "#define HAVE_SETRESGID 1" >>confdefs.h
+
+fi
 
 # Might be a macro. Might be sys/endian.h on BSDs
 ac_fn_c_check_header_compile "$LINENO" "endian.h" "ac_cv_header_endian_h" "$ac_includes_default"
@@ -9891,6 +9896,13 @@ printf "%s\n" "$as_me: " >&6;}
 printf "%s\n" "$as_me: WARNING: crypt() is not available, dropbear server will not have password authentication" >&2;}
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: Some platforms require libcrypt-dev package or similar" >&5
 printf "%s\n" "$as_me: Some platforms require libcrypt-dev package or similar" >&6;}
+fi
+
+if test "t$found_setresgid_func" != there; then
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: " >&5
+printf "%s\n" "$as_me: " >&6;}
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: setresgid() is not available, dropbear server will not have unix socket stream forwarding" >&5
+printf "%s\n" "$as_me: WARNING: setresgid() is not available, dropbear server will not have unix socket stream forwarding" >&2;}
 fi
 
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: " >&5
