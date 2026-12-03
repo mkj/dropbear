@@ -291,8 +291,13 @@ static int newstreamlocal(struct Channel * channel) {
         goto out;
     }
 
-    if (svr_opts.nolocaltcp || !svr_pubkey_allows_tcpfwd()) {
+    if (svr_opts.nolocaltcp) {
         TRACE(("leave newstreamlocal: local unix forwarding disabled"))
+        goto out;
+    }
+
+    if (!svr_pubkey_allows_local_stream()) {
+        TRACE(("leave newstreamlocal: authorized_keys entry disallows streams"))
         goto out;
     }
 

@@ -118,6 +118,26 @@ int svr_pubkey_allows_local_tcpfwd(const char *host, unsigned int port) {
 	return 1;
 }
 
+/* Returns 1 if pubkey allows local unix stream forwarding 0 otherwise */
+int svr_pubkey_allows_local_stream(void) {
+	if (ses.authstate.pubkey_options) {
+		/* "permitopen" authorized_keys option is for TCP, so whether
+		 * to apply to unix stream is debatable. OpenSSH rejects it, so
+		 * reject it here if any permitopen destinations are set
+		 * for consistency. */
+		if (ses.authstate.pubkey_options->permit_open_destinations != NULL) {
+			return 0;
+		}
+
+		/* "restrict" and "no-port-forwarding" */
+		if (ses.authstate.pubkey_options->no_port_forwarding_flag) {
+			return 0;
+		}
+	}
+
+	return 1;
+}
+
 /* Returns 1 if pubkey allows remote tcp forwarding from the provided source,
  * 0 otherwise */
 int svr_pubkey_allows_remote_tcpfwd(const char *host, unsigned int port) {
