@@ -2789,8 +2789,6 @@ main (int argc, char **argv)
 }
 "
 
-as_fn_append ac_header_c_list " sys/select.h sys_select_h HAVE_SYS_SELECT_H"
-as_fn_append ac_header_c_list " sys/socket.h sys_socket_h HAVE_SYS_SOCKET_H"
 
 # Auxiliary files required by this configure script.
 ac_aux_files="install-sh config.guess config.sub"
@@ -8282,67 +8280,6 @@ test $ac_cv_func_memcmp_working = no && case " $LIBOBJS " in
  ;;
 esac
 
-
-
-
-
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking types of arguments for select" >&5
-printf %s "checking types of arguments for select... " >&6; }
-if test ${ac_cv_func_select_args+y}
-then :
-  printf %s "(cached) " >&6
-else case e in #(
-  e) ac_cv_func_select_args='int,int *,struct timeval *'
-for ac_arg234 in 'fd_set *' 'int *' 'void *'; do
- for ac_arg1 in 'int' 'size_t' 'unsigned long int' 'unsigned int'; do
-  for ac_arg5 in 'struct timeval *' 'const struct timeval *'; do
-   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
-/* end confdefs.h.  */
-$ac_includes_default
-#ifdef HAVE_SYS_SELECT_H
-# include <sys/select.h>
-#endif
-#ifdef HAVE_SYS_SOCKET_H
-# include <sys/socket.h>
-#endif
-
-int
-main (void)
-{
-extern int select ($ac_arg1,
-					    $ac_arg234, $ac_arg234, $ac_arg234,
-					    $ac_arg5);
-  ;
-  return 0;
-}
-_ACEOF
-if ac_fn_c_try_compile "$LINENO"
-then :
-  ac_cv_func_select_args="$ac_arg1,$ac_arg234,$ac_arg5"; break 3
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
-  done
- done
-done
- ;;
-esac
-fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_func_select_args" >&5
-printf "%s\n" "$ac_cv_func_select_args" >&6; }
-ac_save_IFS=$IFS; IFS=','
-set dummy `echo "$ac_cv_func_select_args" | sed 's/\*/\*/g'`
-IFS=$ac_save_IFS
-shift
-
-printf "%s\n" "#define SELECT_TYPE_ARG1 $1" >>confdefs.h
-
-
-printf "%s\n" "#define SELECT_TYPE_ARG234 ($2)" >>confdefs.h
-
-
-printf "%s\n" "#define SELECT_TYPE_ARG5 ($3)" >>confdefs.h
-
-rm -rf conftest*
 
 ac_fn_c_check_func "$LINENO" "getpass" "ac_cv_func_getpass"
 if test "x$ac_cv_func_getpass" = xyes
