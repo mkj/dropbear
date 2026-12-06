@@ -95,7 +95,7 @@ int ltc_ecc_mulmod(void *k, ecc_point *G, ecc_point *R, void *modulus, int map)
    mode   = 0;
    bitcnt = 1;
    buf    = 0;
-   digidx = mp_get_digit_count(k) - 1;
+   digidx = mp_get_digit_count(modulus) - 1;
 
    /* perform ops */
    for (;;) {
