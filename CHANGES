@@ -1,3 +1,83 @@
+** Unreleased **
+
+Note >> for compatibility/configuration changes
+
+- >> dropbearkey: default to ecdsa p384 rather than ed25519.
+  dropbear -R will also use p384 as the default ecdsa curve.
+  From Matt Johnston and Youfu Zhang
+
+- >> dbclient: prefer ecdh p384 and p521 key exchange ahead of
+  ecdh p256 or curve25519. Recent advice seems to be that 256 bit
+  elliptic curves are insecure to some extent. For key derivation
+  Dropbear will already use hybrid PQC algorithms when peers
+  support that.
+  In future p256 and curve25519 may be disabled by default, pending
+  further details.
+
+- Security: Fix out of bounds read with trailing comma in -m or -c.
+  There might be circumstances where untrusted arguments are passed
+  to -m or -c, the behaviour is unknown.
+  Patch from vantablack-core
+
+- Fix checking permissions of authorized_keys file.
+  A regression in 2025.87 meant Dropbear would only check parent
+  directories, not the file itself. This is only an additional
+  safety check - writable authorized_keys would usually indicate
+  a wider problem already.
+  Reported by Kanishka De Silva and Sami Mirov
+
+- >> Security: Disable unix stream forwards with authorized_keys "permitopen",
+  "restrict", or "no-port-forwarding" restrictions. Those are usually
+  intended for TCP forwards. OpenSSH's authorized_keys handling
+  disables those for streams, Dropbear should match it.
+  Reported by Rizwan Bedekar
+
+- Allow '--' in commandline options to finish argument processing.
+  Patch from edcsnt
+
+- Fix truncated ipv6 ports in log messages, regression in 2026.94
+  Patch from vantablack-core
+
+- Fix assert failure with DROPBEAR_RSA_SHA1=0 when a peer tries a ssh-rsa
+  signature. Instead it should just reject the auth attempt.
+  Patch from Alexander Sverdlin
+
+- Fix build time check that was meant to prevent building
+  with DROPBEAR_SVR_REMOTESTREAMFWD and without dropping privileges.
+  Reported by Jaish Smael
+
+- Automatically disable DROPBEAR_SVR_DROP_PRIVS and stream forwarding
+  for non-Linux platforms where it isn't supported.
+
+- Report a better message for accounts with no allowed password.
+  Patch from Seo Suchan
+
+- >> Remove plugin support, it wasn't widely used.
+
+- Security: Fix escaping terminal control codes in scp
+
+- Security: Fix error messages sent by a scp peer
+  Patch from vantablack-core
+
+- Disable TCP fastopen in the server by default. This wasn't
+  ever used much.
+
+- Fix cancelling unix stream forwards.
+  Patch from vantablack-core
+
+- Fix a memory leak for failed pty requests
+  Patch from vantablack-core
+
+- Fix heap overflow in getusershell(). This would occur parsing /etc/shells
+  which is root owned.
+  Patch from vantablack-core
+
+- Don't allow max-packet=0 from by peers.
+  Dropbear would spin without network progress.
+
+- Update to autoconf 2.72
+
+
 2026.94 - 23 July 2026
 
 Note >> for compatibility/configuration changes
