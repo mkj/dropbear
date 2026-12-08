@@ -91,6 +91,15 @@ static int ecc_is_point(const ecc_key *key)
    /* load prime and b */
 	if ((err = mp_read_radix(prime, key->dp->prime, 16)) != CRYPT_OK)                          { goto error; }
 	if ((err = mp_read_radix(b, key->dp->B, 16)) != CRYPT_OK)                                  { goto error; }
+
+   /* SEC1 2.3.4 Check that x and y are in [0, prime - 1] */
+	if (mp_cmp_d(key->pubkey.x, 0) == LTC_MP_LT
+		|| mp_cmp(key->pubkey.x, prime) != LTC_MP_LT
+		|| mp_cmp_d(key->pubkey.y, 0) == LTC_MP_LT
+		|| mp_cmp(key->pubkey.y, prime) != LTC_MP_LT) {
+		err = CRYPT_INVALID_PACKET;
+		goto error;
+	}
 	
    /* compute y^2 */
 	if ((err = mp_sqr(key->pubkey.y, t1)) != CRYPT_OK)                                         { goto error; }
