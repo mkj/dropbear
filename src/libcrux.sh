@@ -1,10 +1,12 @@
 #!/bin/sh
-# Unified extraction script for libcrux primitives (ML-KEM-768, SHA-3).
+# Unified extraction script for libcrux primitives (ML-KEM-768, ML-DSA, SHA-3).
 # Produces:
 #   src/libcrux_core.h     (shared runtime, constant-time ops, SHA-3, ML-KEM core types)
 #   src/libcrux_core.c     (shared runtime, constant-time ops, and SHA-3 implementation)
 #   src/libcrux_mlkem768.h (ML-KEM-768 declarations)
 #   src/libcrux_mlkem768.c (ML-KEM-768 implementation)
+#   src/libcrux_mldsa.h    (ML-DSA-44 and ML-DSA-87 declarations)
+#   src/libcrux_mldsa.c    (ML-DSA-44 and ML-DSA-87 implementation)
 
 set -eu
 
@@ -89,6 +91,33 @@ MLKEM768_IMPL_FILES = [
 	"libcrux_mlkem_core.c",
 	"libcrux_mlkem_portable.c",
 	"libcrux_mlkem768_portable.c",
+]
+
+MLDSA_COMMON_HEADER_FILES = [
+	"libcrux_mldsa_core.h",
+	"internal/libcrux_mldsa_core.h",
+	"libcrux_mldsa_portable.h",
+]
+
+MLDSA44_HEADER_FILES = [
+	"libcrux_mldsa44_portable.h",
+]
+
+MLDSA87_HEADER_FILES = [
+	"libcrux_mldsa87_portable.h",
+]
+
+MLDSA_COMMON_IMPL_FILES = [
+	"libcrux_mldsa_core.c",
+	"libcrux_mldsa_portable.c",
+]
+
+MLDSA44_IMPL_FILES = [
+	"libcrux_mldsa44_portable.c",
+]
+
+MLDSA87_IMPL_FILES = [
+	"libcrux_mldsa87_portable.c",
 ]
 
 PRAGMA_PUSH = """#if defined(__GNUC__) || defined(__clang__)
@@ -185,7 +214,7 @@ core_src = [
 #include "includes.h"
 #endif
 
-#if DROPBEAR_MLKEM768
+#if DROPBEAR_MLKEM768 || DROPBEAR_MLDSA44_DEP || DROPBEAR_MLDSA87_DEP
 
 """,
 	PRAGMA_PUSH,
@@ -193,7 +222,10 @@ core_src = [
 ]
 for f in CORE_IMPL_FILES:
 	core_src.append(read_filtered(f))
-core_src.append("\n" + PRAGMA_POP + "\n#endif /* DROPBEAR_MLKEM768 */\n")
+core_src.append(
+	"\n" + PRAGMA_POP
+	+ "\n#endif /* DROPBEAR_MLKEM768 || DROPBEAR_MLDSA44_DEP || DROPBEAR_MLDSA87_DEP */\n"
+)
 (out_dir / "libcrux_core.c").write_text("".join(core_src), encoding="utf-8")
 
 # 3. src/libcrux_mlkem768.h
@@ -227,6 +259,56 @@ for f in MLKEM768_IMPL_FILES:
 	mlkem_src.append(read_filtered(f))
 mlkem_src.append("\n" + PRAGMA_POP + "\n#endif /* DROPBEAR_MLKEM768 */\n")
 (out_dir / "libcrux_mlkem768.c").write_text("".join(mlkem_src), encoding="utf-8")
+
+# 5. src/libcrux_mldsa.h
+mldsa_hdr = [
+	banner,
+	"""#ifndef DROPBEAR_LIBCRUX_MLDSA_H_
+#define DROPBEAR_LIBCRUX_MLDSA_H_
+
+#include "libcrux_core.h"
+""",
+]
+for f in MLDSA_COMMON_HEADER_FILES:
+	mldsa_hdr.append(read_filtered(f))
+mldsa_hdr.append("\n#if DROPBEAR_MLDSA44_DEP\n")
+for f in MLDSA44_HEADER_FILES:
+	mldsa_hdr.append(read_filtered(f))
+mldsa_hdr.append("\n#endif /* DROPBEAR_MLDSA44_DEP */\n")
+mldsa_hdr.append("\n#if DROPBEAR_MLDSA87_DEP\n")
+for f in MLDSA87_HEADER_FILES:
+	mldsa_hdr.append(read_filtered(f))
+mldsa_hdr.append("\n#endif /* DROPBEAR_MLDSA87_DEP */\n")
+mldsa_hdr.append("\n#endif /* DROPBEAR_LIBCRUX_MLDSA_H_ */\n")
+(out_dir / "libcrux_mldsa.h").write_text("".join(mldsa_hdr), encoding="utf-8")
+
+# 6. src/libcrux_mldsa.c
+mldsa_src = [
+	banner,
+	"""#ifndef LIBCRUX_STANDALONE
+#include "includes.h"
+#endif
+
+#if DROPBEAR_MLDSA44_DEP || DROPBEAR_MLDSA87_DEP
+
+""",
+	PRAGMA_PUSH,
+	'\n#include "libcrux_mldsa.h"\n',
+]
+for f in MLDSA_COMMON_IMPL_FILES:
+	mldsa_src.append(read_filtered(f))
+mldsa_src.append("\n#if DROPBEAR_MLDSA44_DEP\n")
+for f in MLDSA44_IMPL_FILES:
+	mldsa_src.append(read_filtered(f))
+mldsa_src.append("\n#endif /* DROPBEAR_MLDSA44_DEP */\n")
+mldsa_src.append("\n#if DROPBEAR_MLDSA87_DEP\n")
+for f in MLDSA87_IMPL_FILES:
+	mldsa_src.append(read_filtered(f))
+mldsa_src.append("\n#endif /* DROPBEAR_MLDSA87_DEP */\n")
+mldsa_src.append(
+	"\n" + PRAGMA_POP + "\n#endif /* DROPBEAR_MLDSA44_DEP || DROPBEAR_MLDSA87_DEP */\n"
+)
+(out_dir / "libcrux_mldsa.c").write_text("".join(mldsa_src), encoding="utf-8")
 PY
 
 echo "Generated libcrux headers and sources OK"

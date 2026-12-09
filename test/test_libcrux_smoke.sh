@@ -12,11 +12,14 @@ SMOKE_C="${SCRIPT_DIR}/test_libcrux_smoke.c"
 
 MACROS="
 DROPBEAR_MLKEM768
+DROPBEAR_MLDSA44_DEP
+DROPBEAR_MLDSA87_DEP
 "
 
 SOURCES="
 ${REPO_ROOT}/src/libcrux_core.c
 ${REPO_ROOT}/src/libcrux_mlkem768.c
+${REPO_ROOT}/src/libcrux_mldsa.c
 "
 
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/libcrux-smoke.XXXXXX")"

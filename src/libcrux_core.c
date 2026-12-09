@@ -31,7 +31,7 @@
 #include "includes.h"
 #endif
 
-#if DROPBEAR_MLKEM768
+#if DROPBEAR_MLKEM768 || DROPBEAR_MLDSA44_DEP || DROPBEAR_MLDSA87_DEP
 
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic push
@@ -8188,4 +8188,4 @@ uint32_t libcrux_sha3_from_6c(libcrux_sha3_Algorithm v)
 #pragma GCC diagnostic pop
 #endif
 
-#endif /* DROPBEAR_MLKEM768 */
+#endif /* DROPBEAR_MLKEM768 || DROPBEAR_MLDSA44_DEP || DROPBEAR_MLDSA87_DEP */
