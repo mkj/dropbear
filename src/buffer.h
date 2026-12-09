@@ -68,6 +68,7 @@ void buf_putbufstring(buffer *buf, const buffer* buf_str);
 void buf_putbytes(buffer *buf, const unsigned char *bytes, unsigned int len);
 void buf_putmpint(buffer* buf, const mp_int * mp);
 int buf_getmpint(buffer* buf, mp_int* mp);
+int buf_getmpint_strict(buffer* buf, mp_int* mp, unsigned int max_bytes);
 unsigned int buf_getint(buffer* buf);
 
 #endif /* DROPBEAR_BUFFER_H_ */
