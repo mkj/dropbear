@@ -1,5 +1,6 @@
 import subprocess
 import os
+import signal
 import pty
 import tempfile
 import logging
@@ -27,18 +28,54 @@ def dropbear(request):
 		]
 	print("subprocess args: ", args)
 
-	p = subprocess.Popen(args, stderr=subprocess.PIPE, text=True)
+	p = subprocess.Popen(args, stderr=subprocess.PIPE, text=True, start_new_session=True)
 	# Wait until it has started listening
+	ready = False
 	for l in p.stderr:
+		print(l.rstrip())
 		if "Not backgrounding" in l:
+			ready = True
 			break
 	# Check it's still running
-		assert p.poll() is None
+	if not ready or p.poll() is not None:
+		try:
+			os.killpg(p.pid, signal.SIGTERM)
+		except ProcessLookupError:
+			pass
+		p.stderr.close()
+		pytest.fail("dropbear failed to start")
+
+	lines = []
+	def drain_stderr():
+		for l in p.stderr:
+			lines.append(l.rstrip())
+	stderr_thread = threading.Thread(target=drain_stderr, daemon=True)
+	stderr_thread.start()
+
 	# Ready
 	yield p
-	p.terminate()
+	try:
+		os.killpg(p.pid, signal.SIGTERM)
+	except ProcessLookupError:
+		pass
+	try:
+		p.wait(timeout=10)
+	except subprocess.TimeoutExpired:
+		try:
+			os.killpg(p.pid, signal.SIGKILL)
+		except ProcessLookupError:
+			pass
+		p.wait(timeout=5)
+	stderr_thread.join(timeout=10)
+	if stderr_thread.is_alive():
+		try:
+			os.killpg(p.pid, signal.SIGKILL)
+		except ProcessLookupError:
+			pass
+		stderr_thread.join(timeout=5)
+	p.stderr.close()
+	assert not stderr_thread.is_alive()
 	print("Terminated dropbear. Flushing output:")
-	lines = [l.rstrip() for l in p.stderr]
 	for l in lines:
 		print(l)
 
