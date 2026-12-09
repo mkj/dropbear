@@ -75,6 +75,7 @@ Note >> for compatibility/configuration changes
 
 - Security: scp: The fix in 2026.94 to clear setuid/setgid bits
   on received files was incomplete.
+  Reported by Be33eD and Mohammed Lachhab
 
 - Security: Fix escaping terminal control codes in scp
 
