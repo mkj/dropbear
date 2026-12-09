@@ -118,8 +118,7 @@ typedef struct svr_runopts {
 
 	int delay_hostkey;
 
-	char *hostkey_files[MAX_HOSTKEYS];
-	int num_hostkey_files;
+	m_list hostkey_files;
 
 	buffer * banner;
 	char * pidfile;

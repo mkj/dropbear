@@ -295,8 +295,6 @@
 #define MAX_KEX_PARTS 1000
 #endif
 
-#define MAX_HOSTKEYS 6
-
 /* The maximum size of the bignum portion of the kexhash buffer */
 /* K_S + Q_C + Q_S + K */
 #define KEXHASHBUF_MAX_INTS (MAX_PUBKEY_SIZE + MAX_KEX_PARTS)
