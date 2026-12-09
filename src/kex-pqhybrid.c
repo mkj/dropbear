@@ -80,20 +80,26 @@ void kexpqhybrid_comb_key(struct kex_pqhybrid_param *param,
 
     /* Derive pq kem part (K_PQ) */
     if (IS_DROPBEAR_CLIENT) {
-        kem->kem_dec(
-            buf_getwriteptr(k_out, kem->output_len),
-            remote_pub_kem,
-            buf_getptr(param->kem_cli_secret, kem->secret_len));
+        if (kem->kem_dec(
+                buf_getwriteptr(k_out, kem->output_len),
+                remote_pub_kem,
+                buf_getptr(param->kem_cli_secret, kem->secret_len)) != 0) {
+            dropbear_exit("Bad KEM ciphertext");
+        }
         buf_burn_free(param->kem_cli_secret);
         param->kem_cli_secret = NULL;
     } else {
         /* Server returns ciphertext */
         assert(param->concat_public == NULL);
         param->concat_public = buf_new(kem->ciphertext_len + CURVE25519_LEN);
-        kem->kem_enc(
-            buf_getwriteptr(param->concat_public, kem->ciphertext_len),
-            buf_getwriteptr(k_out, kem->output_len),
-            remote_pub_kem);
+        /* kem_enc fails if the client's public key is invalid,
+           eg the ML-KEM encapsulation key check */
+        if (kem->kem_enc(
+                buf_getwriteptr(param->concat_public, kem->ciphertext_len),
+                buf_getwriteptr(k_out, kem->output_len),
+                remote_pub_kem) != 0) {
+            dropbear_exit("Bad KEM public key");
+        }
         buf_incrwritepos(param->concat_public, kem->ciphertext_len);
         /* Append the curve25519 parameter */
         buf_putbytes(param->concat_public, param->curve25519->pub, CURVE25519_LEN);

@@ -85,6 +85,12 @@ const unsigned char *pk)
 	static_assert(sizeof(enc.snd) == crypto_kem_mlkem768_BYTES, "len");
 
 	memcpy(mlkem_pub.value, pk, crypto_kem_mlkem768_PUBLICKEYBYTES);
+	/* Encapsulation key check (modulus check), FIPS 203 section 7.2.
+	 * draft-ietf-sshm-mlkem-hybrid-kex requires the server to perform it
+	 * and abort the key exchange before producing a ciphertext. */
+	if (!libcrux_ml_kem_mlkem768_portable_validate_public_key(&mlkem_pub)) {
+		return -1;
+	}
 	/* generate and encrypt KEM key with client key */
 	genrandom(rnd, sizeof(rnd));
 	enc = libcrux_ml_kem_mlkem768_portable_encapsulate(&mlkem_pub, rnd);
