@@ -350,7 +350,7 @@ out:
 static void printpubkey(sign_key * key, int keytype, const char * comment, int create_pub_file, const char * filename) {
 
 	buffer * buf = NULL;
-	unsigned char base64key[MAX_PUBKEY_SIZE*2];
+	unsigned char base64key[BASE64_ENC_LEN(MAX_PUBKEY_SIZE) + 1];
 	unsigned long base64len;
 	int err;
 	const char * typestring = NULL;
@@ -385,7 +385,7 @@ static void printpubkey(sign_key * key, int keytype, const char * comment, int c
 		}
 	}
 
-	buf = buf_new(MAX_PUBKEY_SIZE);
+	buf = buf_new(SSH_STRING_LEN(MAX_PUBKEY_SIZE));
 	buf_put_pub_key(buf, key, keytype);
 	buf_setpos(buf, 4);
 

@@ -171,7 +171,7 @@ static void svr_ensure_hostkey(void) {
 	if (ret == DROPBEAR_SUCCESS) {
 		char *fp = NULL;
 		unsigned int len;
-		buffer *key_buf = buf_new(MAX_PUBKEY_SIZE);
+		buffer *key_buf = buf_new(SSH_STRING_LEN(MAX_PUBKEY_SIZE));
 		buf_put_pub_key(key_buf, svr_opts.hostkey, type);
 		buf_setpos(key_buf, 4);
 		len = key_buf->len - key_buf->pos;

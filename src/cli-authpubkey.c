@@ -74,7 +74,7 @@ void recv_msg_userauth_pk_ok() {
 	TRACE(("recv_msg_userauth_pk_ok: type %d", sigtype))
 	m_free(algotype);
 
-	keybuf = buf_new(MAX_PUBKEY_SIZE);
+	keybuf = buf_new(SSH_STRING_LEN(MAX_PUBKEY_SIZE));
 
 	remotelen = buf_getint(ses.payload);
 
@@ -133,7 +133,7 @@ static void cli_buf_put_sign(buffer* buf, sign_key *key, enum signature_type sig
 	if (key->source == SIGNKEY_SOURCE_AGENT) {
 		/* Format the agent signature ourselves, as buf_put_sign would. */
 		buffer *sigblob;
-		sigblob = buf_new(MAX_PUBKEY_SIZE);
+		sigblob = buf_new(MAX_SIG_SIZE);
 		agent_buf_sign(sigblob, key, data_buf, sigtype);
 		buf_putbufstring(buf, sigblob);
 		buf_free(sigblob);

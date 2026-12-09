@@ -514,8 +514,10 @@ void recv_msg_kexinit() {
 	local_ident_len = strlen(LOCAL_IDENT);
 	remote_ident_len = strlen(ses.remoteident);
 
-	kexhashbuf_len = local_ident_len + remote_ident_len
-		+ ses.transkexinit->len + ses.payload->len
+	kexhashbuf_len = SSH_STRING_LEN(local_ident_len)
+		+ SSH_STRING_LEN(remote_ident_len)
+		+ SSH_STRING_LEN(ses.transkexinit->len)
+		+ SSH_STRING_LEN(ses.payload->len)
 		+ KEXHASHBUF_MAX_INTS;
 
 	ses.kexhashbuf = buf_new(kexhashbuf_len);

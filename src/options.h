@@ -27,5 +27,6 @@ See default_options.h.in for a description of the available options.
 /* Some other defines that mostly should be left alone are defined
  * in sysoptions.h */
 #include "sysoptions.h"
+#include "bounds.h"
 
 #endif /* DROPBEAR_OPTIONS_H */

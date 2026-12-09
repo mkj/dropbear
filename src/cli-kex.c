@@ -40,7 +40,6 @@
 
 
 static void checkhostkey(const unsigned char* keyblob, unsigned int keybloblen);
-#define MAX_KNOWNHOSTS_LINE 4500
 
 static void cli_kex_free_param(void) {
 #if DROPBEAR_NORMAL_DH
