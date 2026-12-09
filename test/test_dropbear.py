@@ -121,6 +121,8 @@ class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 	# override TCPServer's default, avoids TIME_WAIT
 	allow_reuse_address = True
+	daemon_threads = True
+	block_on_close = False
 
 	""" Listens for a single incoming request, sends a response if given,
 	and returns the inbound data.
@@ -128,8 +130,8 @@ class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 	be sent as a response, until it receives a None item.
 	"""
 	def __init__(self, port, timeout, response=None):
-		super().__init__(('localhost', port), self.Handler)
-		self.port = 	port
+		super().__init__(('127.0.0.1', port), self.Handler)
+		self.port = self.server_address[1]
 		self.timeout = timeout
 		self.response = response
 		self.sink = None
@@ -156,6 +158,7 @@ class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 	def __exit__(self, *exc_stuff):
 		self.shutdown()
 		self.server_thread.join()
+		self.server_close()
 
 	def inbound(self):
 		""" Returns the data sent to the socket """

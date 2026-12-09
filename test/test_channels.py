@@ -86,8 +86,8 @@ def test_netcat(request, dropbear, size):
 
 	dat1 = os.urandom(size)
 	dat2 = os.urandom(size)
-	with HandleTcp(3344, 1, dat2) as tcp:
-		r = dbclient(request, "-B", "localhost:3344", input=dat1, capture_output=True)
+	with HandleTcp(0, 1, dat2) as tcp:
+		r = dbclient(request, "-B", f"127.0.0.1:{tcp.port}", input=dat1, capture_output=True)
 		r.check_returncode()
 		assert r.stdout == dat2
 		assert tcp.inbound() == dat1
@@ -105,9 +105,9 @@ def test_tcpflushout(request, dropbear, size, fwd_flag):
 	dat1 = os.urandom(size)
 	dat2 = os.urandom(size)
 	q = queue.Queue()
-	with HandleTcp(3344, timeout=1, response=q) as tcp:
+	with HandleTcp(0, timeout=1, response=q) as tcp:
 
-		r = dbclient(request, f"-{fwd_flag}", "7788:localhost:3344", "sleep 0.1; echo -n done",
+		r = dbclient(request, f"-{fwd_flag}", f"7788:127.0.0.1:{tcp.port}", "sleep 0.1; echo -n done",
 			text=True, background=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 		# time to let the listener start
 		time.sleep(0.1)
