@@ -79,6 +79,9 @@ CONVERTOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_CONVERTOBJS))
 _SCPOBJS=scp.o progressmeter.o atomicio.o scpmisc.o compat.o dbctype.o
 SCPOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_SCPOBJS))
 
+_UNITTEST_EXTRAOBJS=keyimport.o signkey_ossh.o common-algo.o chachapoly.o gcm.o dh_groups.o sntrup761.o libcrux_mlkem768.o mlkem768.o
+UNITTEST_EXTRAOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_UNITTEST_EXTRAOBJS))
+
 ifeq (@DROPBEAR_FUZZ@, 1)
 	allobjs = $(COMMONOBJS) fuzz/fuzz-common.o  fuzz/fuzz-wrapfd.o $(CLISVROBJS) $(CLIOBJS) $(SVROBJS) @CRYPTLIB@
 	allobjs:=$(subst $(OBJ_DIR)/svr-main.o, ,$(allobjs))
@@ -227,6 +230,12 @@ dropbearkey dropbearconvert: $(HEADERS) $(LIBTOM_DEPS) Makefile
 scp: $(SCPOBJS)  $(HEADERS) Makefile
 	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $(SCPOBJS)
 
+$(OBJ_DIR)/test_mldsa_unit.o: $(srcdir)/../test/test_mldsa_unit.c $(HEADERS) | $(OBJ_DIR)
+	$(CC) $(CFLAGS) $(CPPFLAGS) $< -o $@ -c
+
+test_mldsa_unit$(EXEEXT): $(OBJ_DIR)/test_mldsa_unit.o $(COMMONOBJS) $(UNITTEST_EXTRAOBJS) $(LIBTOM_DEPS) Makefile
+	$(CC) $(LDFLAGS) -o $@ $(OBJ_DIR)/test_mldsa_unit.o $(COMMONOBJS) $(UNITTEST_EXTRAOBJS) $(LIBTOM_LIBS) $(LIBS)
+
 
 # multi-binary compilation.
 MULTIOBJS=
@@ -268,7 +277,7 @@ clean: $(LIBTOM_CLEAN) $(FUZZ_CLEAN) thisclean
 thisclean:
 	-rm -f dropbear$(EXEEXT) dbclient$(EXEEXT) dropbearkey$(EXEEXT) \
 			dropbearconvert$(EXEEXT) scp$(EXEEXT) scp-progress$(EXEEXT) \
-			dropbearmulti$(EXEEXT) *.o *.da *.bb *.bbg *.prof \
+			dropbearmulti$(EXEEXT) test_mldsa_unit$(EXEEXT) *.o *.da *.bb *.bbg *.prof \
 			$(OBJ_DIR)/*
 
 distclean: clean tidy
@@ -283,7 +292,8 @@ tidy:
 lint:
 	cd $(srcdir); ./dropbear_lint.sh
 
-check: lint
+check: lint test_mldsa_unit$(EXEEXT)
+	./test_mldsa_unit$(EXEEXT)
 	$(MAKE) -C test
 
 ## Fuzzing targets
