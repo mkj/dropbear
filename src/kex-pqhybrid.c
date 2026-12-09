@@ -72,7 +72,7 @@ void kexpqhybrid_comb_key(struct kex_pqhybrid_param *param,
     buf_incrpos(buf_pub, CURVE25519_LEN);
     /* Check all is consumed */
     if (buf_pub->pos != buf_pub->len) {
-        dropbear_exit("Bad sntrup");
+        dropbear_exit("Bad KEM input");
     }
 
     /* k_out = K_PQ || K_CL */
