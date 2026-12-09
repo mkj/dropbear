@@ -226,8 +226,9 @@
 #define DROPBEAR_SK_ED25519 ((DROPBEAR_SK_KEYS) && (DROPBEAR_ED25519))
 #endif
 
-#define DROPBEAR_PQHYBRID (DROPBEAR_SNTRUP761 || DROPBEAR_MLKEM768)
+#define DROPBEAR_PQHYBRID (DROPBEAR_SNTRUP761 || DROPBEAR_MLKEM768 || DROPBEAR_MLDSA44_ED25519)
 #define DROPBEAR_CURVE25519_DEP (DROPBEAR_CURVE25519 || DROPBEAR_PQHYBRID)
+#define DROPBEAR_MLDSA (DROPBEAR_MLDSA44_ED25519)
 
 /* Dropbear only uses server-sig-algs, only needed if we have rsa-sha256 pubkey auth */
 #define DROPBEAR_EXT_INFO ((DROPBEAR_RSA_SHA256) \
@@ -266,16 +267,27 @@
 
 /* Key type sizes are ordered large to small, all are
  determined empirically, and rounded up */
-#if DROPBEAR_RSA
+#if DROPBEAR_MLDSA44_ED25519
+#define MAX_PUBKEY_SIZE 1700
+#elif DROPBEAR_RSA
 /* 4096 bit RSA key */
 #define MAX_PUBKEY_SIZE 600
-#define MAX_PRIVKEY_SIZE 1700
 #elif DROPBEAR_DSS
 #define MAX_PUBKEY_SIZE 500
-#define MAX_PRIVKEY_SIZE 500
 #else
 /* 521 bit ecdsa key */
 #define MAX_PUBKEY_SIZE 200
+#endif
+
+#if DROPBEAR_RSA
+/* 4096 bit RSA key */
+#define MAX_PRIVKEY_SIZE 1700
+#elif DROPBEAR_MLDSA44_ED25519
+#define MAX_PRIVKEY_SIZE 1450
+#elif DROPBEAR_DSS
+#define MAX_PRIVKEY_SIZE 500
+#else
+/* 521 bit ecdsa key */
 #define MAX_PRIVKEY_SIZE 250
 #endif
 
@@ -358,7 +370,7 @@
 	#error "At least one encryption algorithm must be enabled. AES128 is recommended."
 #endif
 
-#if !(DROPBEAR_RSA || DROPBEAR_DSS || DROPBEAR_ECDSA || DROPBEAR_ED25519)
+#if !(DROPBEAR_RSA || DROPBEAR_DSS || DROPBEAR_ECDSA || DROPBEAR_ED25519 || DROPBEAR_MLDSA44_ED25519)
 	#error "At least one hostkey or public-key algorithm must be enabled; RSA is recommended."
 #endif
 

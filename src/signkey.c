@@ -33,6 +33,9 @@
 #include "rsa.h"
 #include "dss.h"
 #include "ed25519.h"
+#include "mldsa44_ed25519.h"
+
+#define MAX_SIGNATURE_SIZE 3000
 
 static const char * const signkey_names[DROPBEAR_SIGNKEY_NUM_NAMED] = {
 #if DROPBEAR_RSA
@@ -55,6 +58,9 @@ static const char * const signkey_names[DROPBEAR_SIGNKEY_NUM_NAMED] = {
 	"sk-ssh-ed25519@openssh.com",
 #endif /* DROPBEAR_SK_ED25519 */
 #endif /* DROPBEAR_ED25519 */
+#if DROPBEAR_MLDSA44_ED25519
+	"ssh-mldsa44-ed25519",
+#endif
 	/* "rsa-sha2-256" is special-cased below since it is only a signature name, not key type */
 };
 
@@ -195,6 +201,10 @@ Be sure to check both (ret != NULL) and (*ret != NULL) */
 void **
 signkey_key_ptr(sign_key *key, enum signkey_type type) {
 	switch (type) {
+#if DROPBEAR_MLDSA44_ED25519
+		case DROPBEAR_SIGNKEY_MLDSA44_ED25519:
+			return (void**)&key->mldsa44ed25519key;
+#endif
 #if DROPBEAR_ED25519
 		case DROPBEAR_SIGNKEY_ED25519:
 #if DROPBEAR_SK_ED25519
@@ -318,6 +328,18 @@ int buf_get_pub_key(buffer *buf, sign_key *key, enum signkey_type *type) {
 	}
 #endif
 
+#if DROPBEAR_MLDSA44_ED25519
+	if (keytype == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+		mldsa44_ed25519_key_free(key->mldsa44ed25519key);
+		key->mldsa44ed25519key = m_malloc(sizeof(*key->mldsa44ed25519key));
+		ret = buf_get_mldsa44_ed25519_pub_key(buf, key->mldsa44ed25519key, keytype);
+		if (ret == DROPBEAR_FAILURE) {
+			m_free(key->mldsa44ed25519key);
+			key->mldsa44ed25519key = NULL;
+		}
+	}
+#endif
+
 #if DROPBEAR_SK_ECDSA || DROPBEAR_SK_ED25519
 	if (0
 #if DROPBEAR_SK_ED25519
@@ -411,6 +433,17 @@ int buf_get_priv_key(buffer *buf, sign_key *key, enum signkey_type *type) {
 		}
 	}
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+	if (keytype == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+		mldsa44_ed25519_key_free(key->mldsa44ed25519key);
+		key->mldsa44ed25519key = m_malloc(sizeof(*key->mldsa44ed25519key));
+		ret = buf_get_mldsa44_ed25519_priv_key(buf, key->mldsa44ed25519key);
+		if (ret == DROPBEAR_FAILURE) {
+			m_free(key->mldsa44ed25519key);
+			key->mldsa44ed25519key = NULL;
+		}
+	}
+#endif
 
 	TRACE2(("leave buf_get_priv_key"))
 
@@ -455,6 +488,11 @@ void buf_put_pub_key(buffer* buf, sign_key *key, enum signkey_type type) {
 #endif
 	) {
 		buf_put_ed25519_pub_key(pubkeys, key->ed25519key);
+	}
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+	if (type == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+		buf_put_mldsa44_ed25519_pub_key(pubkeys, key->mldsa44ed25519key);
 	}
 #endif
 	if (pubkeys->len == 0) {
@@ -503,6 +541,13 @@ void buf_put_priv_key(buffer* buf, sign_key *key, enum signkey_type type) {
 		return;
 	}
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+	if (type == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+		buf_put_mldsa44_ed25519_priv_key(buf, key->mldsa44ed25519key);
+		TRACE(("leave buf_put_priv_key: mldsa44-ed25519 done"))
+		return;
+	}
+#endif
 	dropbear_exit("Bad key types in put pub key");
 }
 
@@ -544,6 +589,10 @@ void sign_key_free(sign_key *key) {
 #if DROPBEAR_ED25519
 	ed25519_key_free(key->ed25519key);
 	key->ed25519key = NULL;
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+	mldsa44_ed25519_key_free(key->mldsa44ed25519key);
+	key->mldsa44ed25519key = NULL;
 #endif
 
 	m_free(key->filename);
@@ -597,7 +646,7 @@ char * sign_key_fingerprint(const unsigned char* keyblob, unsigned int keybloble
 
 void buf_put_sign(buffer* buf, sign_key *key, enum signature_type sigtype, 
 	const buffer *data_buf) {
-	buffer *sigblob = buf_new(MAX_PUBKEY_SIZE);
+	buffer *sigblob = buf_new(MAX_SIGNATURE_SIZE);
 	enum signkey_type keytype = signkey_type_from_signature(sigtype);
 
 #if DEBUG_TRACE > DROPBEAR_VERBOSE_LEVEL
@@ -629,6 +678,11 @@ void buf_put_sign(buffer* buf, sign_key *key, enum signature_type sigtype,
 #if DROPBEAR_ED25519
 	if (keytype == DROPBEAR_SIGNKEY_ED25519) {
 		buf_put_ed25519_sign(sigblob, key->ed25519key, data_buf);
+	}
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+	if (keytype == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+		buf_put_mldsa44_ed25519_sign(sigblob, key->mldsa44ed25519key, data_buf);
 	}
 #endif
 	if (sigblob->len == 0) {
@@ -711,6 +765,14 @@ int buf_verify(buffer * buf, sign_key *key, enum signature_type expect_sigtype, 
 		if (eck && *eck) {
 			return buf_sk_ed25519_verify(buf, *eck, data_buf, key->sk_app, key->sk_applen, key->sk_flags_mask);
 		}
+	}
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+	if (keytype == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+		if (key->mldsa44ed25519key == NULL) {
+			dropbear_exit("No MLDSA44-Ed25519 key to verify signature");
+		}
+		return buf_mldsa44_ed25519_verify(buf, key->mldsa44ed25519key, data_buf);
 	}
 #endif
 
