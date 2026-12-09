@@ -1,6 +1,22 @@
-** Unreleased **
+2026.95 - 9 December 2026
 
 Note >> for compatibility/configuration changes
+
+- Security: Fix network-visible timing variation in ecdsa signing
+  that could expose private keys. Number of signatures required:
+  P-256   64-bit  ~1.3M-2.0M
+  P-256   32-bit  ~1300-2000
+  P-384   64-bit  ~335M-420M
+  P-384   32-bit  ~26M-31M
+  P-521   64-bit  ~3e13
+  P-521   32-bit  ~5M-6M
+  (varies with 32/64 bit platforms)
+
+  The majority of the fix is in libtomcrypt. Builds with non-bundled
+  libtomcrypt require a patched/updated libtomcrypt system library.
+
+  Thanks to Lukas Gerlach for the report and advice.
+  Tracked as CVE-2026-146431
 
 - >> dropbearkey: default to ecdsa p384 rather than ed25519.
   dropbear -R will also use p384 as the default ecdsa curve.
@@ -11,8 +27,6 @@ Note >> for compatibility/configuration changes
   elliptic curves are insecure to some extent. For key derivation
   Dropbear will already use hybrid PQC algorithms when peers
   support that.
-  In future p256 and curve25519 may be disabled by default, pending
-  further details.
 
 - Security: Fix out of bounds read with trailing comma in -m or -c.
   There might be circumstances where untrusted arguments are passed
@@ -42,25 +56,33 @@ Note >> for compatibility/configuration changes
   signature. Instead it should just reject the auth attempt.
   Patch from Alexander Sverdlin
 
+- Improve validation of ecc keys. Patch from Youfu Zhang
+
+- Improve validation of ml-kem keys. Patch from György Bolyki
+
 - Fix build time check that was meant to prevent building
   with DROPBEAR_SVR_REMOTESTREAMFWD and without dropping privileges.
   Reported by Jaish Smael
 
 - Automatically disable DROPBEAR_SVR_DROP_PRIVS and stream forwarding
   for non-Linux platforms where it isn't supported.
+  Suggested by Eduardo Mozart de Oliveira
 
 - Report a better message for accounts with no allowed password.
   Patch from Seo Suchan
 
 - >> Remove plugin support, it wasn't widely used.
 
+- Security: scp: The fix in 2026.94 to clear setuid/setgid bits
+  on received files was incomplete.
+
 - Security: Fix escaping terminal control codes in scp
 
 - Security: Fix error messages sent by a scp peer
   Patch from vantablack-core
 
-- Disable TCP fastopen in the server by default. This wasn't
-  ever used much.
+- Disable TCP fastopen in the server by default. It was intended that
+  dbclient could use it to save a round trip, but some firewalls block it.
 
 - Fix cancelling unix stream forwards.
   Patch from vantablack-core
@@ -1383,9 +1405,8 @@ kernels, from Steve Dover
   be generated) and ECDH for setting up encryption keys (no intervention
   required). This is significantly faster.
 
-- curve25519-sha256@libssh.org support for setting up encryption keys. This is
-  another elliptic curve mode with less potential of NSA interference in
-  algorithm parameters. curve25519-donna code thanks to Adam Langley
+- curve25519-sha256@libssh.org support for setting up encryption keys.
+  curve25519-donna code thanks to Adam Langley
 
 - -R option to automatically generate hostkeys. This is recommended for
   embedded platforms since it allows the system random number device
