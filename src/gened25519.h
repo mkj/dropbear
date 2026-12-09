@@ -27,6 +27,12 @@
 
 #include "ed25519.h"
 
+#if DROPBEAR_ED25519_DEP
+
+void dropbear_ed25519_make_key(dropbear_ed25519_key *key);
+
+#endif /* DROPBEAR_ED25519_DEP */
+
 #if DROPBEAR_ED25519
 
 dropbear_ed25519_key * gen_ed25519_priv_key(unsigned int size);

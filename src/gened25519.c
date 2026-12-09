@@ -28,6 +28,15 @@
 #include "curve25519.h"
 #include "gened25519.h"
 
+#if DROPBEAR_ED25519_DEP
+
+void dropbear_ed25519_make_key(dropbear_ed25519_key *key) {
+	genrandom(key->priv, CURVE25519_LEN);
+	dropbear_ed25519_pub_from_seed(key->priv, key->pub);
+}
+
+#endif /* DROPBEAR_ED25519_DEP */
+
 #if DROPBEAR_ED25519
 
 dropbear_ed25519_key * gen_ed25519_priv_key(unsigned int size) {
@@ -39,7 +48,7 @@ dropbear_ed25519_key * gen_ed25519_priv_key(unsigned int size) {
 	}
 
 	key = m_malloc(sizeof(*key));
-	dropbear_ed25519_make_key(key->pub, key->priv);
+	dropbear_ed25519_make_key(key);
 
 	return key;
 }

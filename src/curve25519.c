@@ -23,7 +23,7 @@
  * SOFTWARE. */
 
 #include "includes.h"
-#include "dbrandom.h"
+#include "dbhelpers.h"
 #include "curve25519.h"
 
 #if DROPBEAR_CURVE25519_DEP || DROPBEAR_ED25519_DEP
@@ -339,20 +339,19 @@ sv scalarbase(gf p[4],const u8 *s)
   scalarmult(p,q,s);
 }
 
-void dropbear_ed25519_make_key(u8 *pk,u8 *sk)
+void dropbear_ed25519_pub_from_seed(const u8 *seed, u8 *pk)
 {
   u8 d[64];
   gf p[4];
 
-  genrandom(sk, 32);
-
-  crypto_hash(d, sk, 32);
+  crypto_hash(d, seed, CURVE25519_LEN);
   d[0] &= 248;
   d[31] &= 127;
   d[31] |= 64;
 
-  scalarbase(p,d);
-  pack(pk,p);
+  scalarbase(p, d);
+  pack(pk, p);
+  m_burn(d, sizeof(d));
 }
 
 static const u64 L[32] = {0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10};
