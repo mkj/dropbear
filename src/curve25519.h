@@ -26,6 +26,7 @@
 #define DROPBEAR_CURVE25519_H
 
 void dropbear_curve25519_scalarmult(unsigned char *q, const unsigned char *n, const unsigned char *p);
+#if DROPBEAR_ED25519_DEP
 void dropbear_ed25519_make_key(unsigned char *pk, unsigned char  *sk);
 void dropbear_ed25519_sign(const unsigned char *m, unsigned long mlen,
 			  unsigned char *s, unsigned long *slen,
@@ -33,5 +34,6 @@ void dropbear_ed25519_sign(const unsigned char *m, unsigned long mlen,
 int dropbear_ed25519_verify(const unsigned char *m, unsigned long mlen,
 			    const unsigned char *s, unsigned long slen,
 			    const unsigned char *pk);
+#endif
 
 #endif /* DROPBEAR_CURVE25519_H */

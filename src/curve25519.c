@@ -26,7 +26,7 @@
 #include "dbrandom.h"
 #include "curve25519.h"
 
-#if DROPBEAR_CURVE25519_DEP || DROPBEAR_ED25519
+#if DROPBEAR_CURVE25519_DEP || DROPBEAR_ED25519_DEP
 
 /* Modified TweetNaCl version 20140427, a self-contained public-domain C library.
  * https://tweetnacl.cr.yp.to/ */
@@ -44,7 +44,7 @@ typedef i64 gf[16];
 static const gf
   _121665 = {0xDB41,1};
 #endif /* DROPBEAR_CURVE25519_DEP */
-#if DROPBEAR_ED25519
+#if DROPBEAR_ED25519_DEP
 static const gf
   gf0,
   gf1 = {1},
@@ -58,9 +58,9 @@ static const gf
   /* p = 2^255 - 19 */
   field_prime = {0xffed, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7fff};
 #endif /* DROPBEAR_SIGNKEY_VERIFY */
-#endif /* DROPBEAR_ED25519 */
+#endif /* DROPBEAR_ED25519_DEP */
 
-#if DROPBEAR_ED25519
+#if DROPBEAR_ED25519_DEP
 #if DROPBEAR_SIGNKEY_VERIFY
 static int vn(const u8 *x,const u8 *y,u32 n)
 {
@@ -80,7 +80,7 @@ sv set25519(gf r, const gf a)
   int i;
   FOR(i,16) r[i]=a[i];
 }
-#endif /* DROPBEAR_ED25519 */
+#endif /* DROPBEAR_ED25519_DEP */
 
 sv car25519(gf o)
 {
@@ -129,7 +129,7 @@ sv pack25519(u8 *o,const gf n)
   }
 }
 
-#if DROPBEAR_ED25519
+#if DROPBEAR_ED25519_DEP
 #if DROPBEAR_SIGNKEY_VERIFY
 static int neq25519(const gf a, const gf b)
 {
@@ -146,7 +146,7 @@ static u8 par25519(const gf a)
   pack25519(d,a);
   return d[0]&1;
 }
-#endif /* DROPBEAR_ED25519 */
+#endif /* DROPBEAR_ED25519_DEP */
 
 sv unpack25519(gf o, const u8 *n)
 {
@@ -195,7 +195,7 @@ sv inv25519(gf o,const gf i)
   FOR(a,16) o[a]=c[a];
 }
 
-#if DROPBEAR_ED25519 && DROPBEAR_SIGNKEY_VERIFY
+#if DROPBEAR_ED25519_DEP && DROPBEAR_SIGNKEY_VERIFY
 sv pow2523(gf o,const gf i)
 {
   gf c;
@@ -207,7 +207,7 @@ sv pow2523(gf o,const gf i)
   }
   FOR(a,16) o[a]=c[a];
 }
-#endif /* DROPBEAR_ED25519 && DROPBEAR_SIGNKEY_VERIFY */
+#endif /* DROPBEAR_ED25519_DEP && DROPBEAR_SIGNKEY_VERIFY */
 
 #if DROPBEAR_CURVE25519_DEP
 void dropbear_curve25519_scalarmult(u8 *q,const u8 *n,const u8 *p)
@@ -261,7 +261,7 @@ void dropbear_curve25519_scalarmult(u8 *q,const u8 *n,const u8 *p)
 }
 #endif /* DROPBEAR_CURVE25519_DEP */
 
-#if DROPBEAR_ED25519
+#if DROPBEAR_ED25519_DEP
 static int crypto_hash(u8 *out,const u8 *m,u64 n)
 {
   hash_state hs;
@@ -536,6 +536,6 @@ int dropbear_ed25519_verify(const u8 *m,u32 mlen,const u8 *s,u32 slen,const u8 *
 }
 #endif /* DROPBEAR_SIGNKEY_VERIFY */
 
-#endif /* DROPBEAR_ED25519 */
+#endif /* DROPBEAR_ED25519_DEP */
 
-#endif /* DROPBEAR_CURVE25519_DEP || DROPBEAR_ED25519 */
+#endif /* DROPBEAR_CURVE25519_DEP || DROPBEAR_ED25519_DEP */
