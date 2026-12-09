@@ -57,6 +57,7 @@
 #include "gendss.h"
 #include "gened25519.h"
 #include "ecdsa.h"
+#include "compsig_mldsa44_ed25519.h"
 #include "crypto_desc.h"
 #include "dbrandom.h"
 #include "gensignkey.h"
@@ -72,6 +73,8 @@
 #define DEFAULT_KEY_TYPE_NAME "ecdsa"
 #elif DROPBEAR_DSS
 #define DEFAULT_KEY_TYPE_NAME "dss"
+#elif DROPBEAR_MLDSA44_ED25519
+#define DEFAULT_KEY_TYPE_NAME "mldsa44-ed25519"
 #endif
 
 static void printhelp(char * progname);
@@ -100,6 +103,9 @@ static void printhelp(char * progname) {
 #if DROPBEAR_ED25519
 					"		ed25519\n"
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+					"		mldsa44-ed25519\n"
+#endif
 					"-f filename    Use filename for the secret key.\n"
 					"               ~/.ssh/id_dropbear is recommended for client keys.\n"
 					"-s bits	Key size in bits, should be a multiple of 8 (optional)\n"
@@ -122,6 +128,9 @@ static void printhelp(char * progname) {
 #if DROPBEAR_ED25519
 					"           Ed25519 has a fixed size of 256 bits\n"
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+					"           mldsa44-ed25519 has a fixed size (omit -s)\n"
+#endif
 					"-y		Just print the publickey and fingerprint for the\n		private key in <filename>.\n"
 					"-C		Specify the key comment (email).\n"
 #if DEBUG_TRACE
@@ -140,6 +149,12 @@ static void check_signkey_bits(enum signkey_type type, int bits)
 				dropbear_exit("Ed25519 keys have a fixed size of 256 bits\n");
 				exit(EXIT_FAILURE);
 			}
+			break;
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+		case DROPBEAR_SIGNKEY_MLDSA44_ED25519:
+			(void)bits;
+			dropbear_exit("ML-DSA composite keys have a fixed size. Omit -s\n");
 			break;
 #endif
 #if DROPBEAR_RSA
@@ -273,6 +288,13 @@ int main(int argc, char ** argv) {
 		keytype = DROPBEAR_SIGNKEY_ED25519;
 	}
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+	if (strcmp(typetext, "mldsa44-ed25519") == 0
+		|| strcmp(typetext, COMPSIG_SIG_NAME_44_ED25519) == 0)
+	{
+		keytype = DROPBEAR_SIGNKEY_MLDSA44_ED25519;
+	}
+#endif
 
 	if (keytype == DROPBEAR_SIGNKEY_NONE) {
 		fprintf(stderr, "Unknown key type '%s'\n", typetext);
@@ -295,7 +317,11 @@ int main(int argc, char ** argv) {
 	}
 
 	genbits = signkey_generate_get_bits(keytype, bits);
-	fprintf(stderr, "Generating %u bit %s key, this may take a while...\n", genbits, typetext);
+	if (genbits != 0) {
+		fprintf(stderr, "Generating %u bit %s key, this may take a while...\n", genbits, typetext);
+	} else {
+		fprintf(stderr, "Generating %s key, this may take a while...\n", typetext);
+	}
 	if (signkey_generate(keytype, bits, filename, 0) == DROPBEAR_FAILURE)
 	{
 		dropbear_exit("Failed to generate key.\n");

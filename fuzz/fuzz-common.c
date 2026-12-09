@@ -191,6 +191,16 @@ static void load_fixed_hostkeys(void) {
         dropbear_exit("failed fixed ed25519 hostkey");
     }
 
+#if DROPBEAR_MLDSA44_ED25519
+    buf_setlen(b, 0);
+    buf_putbytes(b, keymldsa44, keymldsa44_len);
+    buf_setpos(b, 0);
+    type = DROPBEAR_SIGNKEY_MLDSA44_ED25519;
+    if (buf_get_priv_key(b, svr_opts.hostkey, &type) == DROPBEAR_FAILURE) {
+        dropbear_exit("failed fixed mldsa44-ed25519 hostkey");
+    }
+#endif
+
     buf_free(b);
 }
 

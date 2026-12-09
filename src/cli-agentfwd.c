@@ -276,6 +276,8 @@ void agent_buf_sign(buffer *sigblob, sign_key *key,
 	if (sigtype == DROPBEAR_SIGNATURE_RSA_SHA256) {
 		flags |= SSH_AGENT_RSA_SHA2_256;
 	}
+#else
+	(void)sigtype;
 #endif
 	buf_putint(request_data, flags);
 	

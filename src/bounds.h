@@ -1,6 +1,8 @@
 #ifndef DROPBEAR_BOUNDS_H_
 #define DROPBEAR_BOUNDS_H_
 
+#include "mldsa.h"
+
 /*
  * Compile-time upper bounds for enabled public-key, private-key, and
  * signature wire blobs derived from protocol encodings rather than magic
@@ -61,7 +63,18 @@ enum {
 	ED25519_OSSH_PRIV_BLOB_LEN = ED25519_PUB_BLOB_LEN
 		+ SSH_STRING_LEN(2 * ED25519_KEY_LEN),
 	ED25519_SIG_BLOB_LEN = SSH_STRING_LEN(sizeof("ssh-ed25519") - 1)
-		+ SSH_STRING_LEN(ED25519_SIG_LEN)
+		+ SSH_STRING_LEN(ED25519_SIG_LEN),
+
+	/* Composite ssh-mldsa44-ed25519 */
+	MLDSA44_ED25519_RAW_PUB_LEN = MLDSA44_PK_LEN + ED25519_KEY_LEN,
+	MLDSA44_ED25519_RAW_PRIV_LEN = MLDSA_SEED_LEN + ED25519_KEY_LEN,
+	MLDSA44_ED25519_RAW_SIG_LEN = MLDSA44_SIG_LEN + ED25519_SIG_LEN,
+	MLDSA44_ED25519_PUB_BLOB_LEN = SSH_STRING_LEN(sizeof("ssh-mldsa44-ed25519") - 1)
+		+ SSH_STRING_LEN(MLDSA44_ED25519_RAW_PUB_LEN),
+	MLDSA44_ED25519_PRIV_BLOB_LEN = MLDSA44_ED25519_PUB_BLOB_LEN
+		+ SSH_STRING_LEN(MLDSA44_ED25519_RAW_PRIV_LEN),
+	MLDSA44_ED25519_SIG_BLOB_LEN = SSH_STRING_LEN(sizeof("ssh-mldsa44-ed25519") - 1)
+		+ SSH_STRING_LEN(MLDSA44_ED25519_RAW_SIG_LEN)
 };
 
 union dropbear_max_pubkey_blob {
@@ -76,6 +89,9 @@ union dropbear_max_pubkey_blob {
 #endif
 #if DROPBEAR_ED25519
 	char ed25519[ED25519_PUB_BLOB_LEN];
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+	char mldsa44_ed25519[MLDSA44_ED25519_PUB_BLOB_LEN];
 #endif
 };
 
@@ -92,6 +108,9 @@ union dropbear_max_privkey_blob {
 #if DROPBEAR_ED25519
 	char ed25519[ED25519_PRIV_BLOB_LEN];
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+	char mldsa44_ed25519[MLDSA44_ED25519_PRIV_BLOB_LEN];
+#endif
 };
 
 union dropbear_max_ossh_privkey_blob {
@@ -107,6 +126,9 @@ union dropbear_max_ossh_privkey_blob {
 #if DROPBEAR_ED25519
 	char ed25519[ED25519_OSSH_PRIV_BLOB_LEN];
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+	char mldsa44_ed25519[MLDSA44_ED25519_PRIV_BLOB_LEN];
+#endif
 };
 
 union dropbear_max_sig_blob {
@@ -121,6 +143,9 @@ union dropbear_max_sig_blob {
 #endif
 #if DROPBEAR_ED25519
 	char ed25519[ED25519_SIG_BLOB_LEN];
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+	char mldsa44_ed25519[MLDSA44_ED25519_SIG_BLOB_LEN];
 #endif
 };
 

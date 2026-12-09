@@ -38,6 +38,7 @@ Must be one of
 .Cm rsa ,
 .Cm ecdsa ,
 .Cm ed25519 ,
+.Cm mldsa44-ed25519 ,
 or
 .Cm dss .
 .It Fl f Ar file
@@ -50,6 +51,8 @@ is loaded by default
 Set the key size to
 .Ar bits
 bits, should be multiple of 8 (optional).
+Not used for
+.Cm mldsa44-ed25519 .
 .It Fl y
 Just print the publickey and fingerprint for the private key in
 .Ar file .

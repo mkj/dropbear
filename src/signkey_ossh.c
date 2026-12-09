@@ -9,6 +9,7 @@
 #include "rsa.h"
 #include "dss.h"
 #include "ed25519.h"
+#include "compsig_mldsa44_ed25519.h"
 
 #if DROPBEAR_RSA
 /* OpenSSH raw private RSA format is
@@ -156,3 +157,35 @@ int buf_get_ecdsa_priv_ossh(buffer *buf, sign_key *key) {
 	return DROPBEAR_FAILURE;
 }
 #endif /* DROPBEAR_ECDSA */
+
+#if DROPBEAR_MLDSA44_ED25519
+void buf_put_mldsa44_ed25519_priv_ossh(buffer *buf, const sign_key *akey) {
+	dropbear_assert(akey != NULL && akey->mldsa44_ed25519_key != NULL);
+	buf_put_mldsa44_ed25519_priv_key(buf, akey->mldsa44_ed25519_key);
+}
+
+int buf_get_mldsa44_ed25519_priv_ossh(buffer *buf, sign_key *akey) {
+	dropbear_mldsa44_ed25519_key *outer = akey->mldsa44_ed25519_key;
+	dropbear_mldsa44_ed25519_key *parsed = NULL;
+
+	parsed = (dropbear_mldsa44_ed25519_key *)m_malloc(sizeof(*parsed));
+	if (buf_get_mldsa44_ed25519_priv_key(buf, parsed) != DROPBEAR_SUCCESS) {
+		mldsa44_ed25519_key_free(parsed);
+		return DROPBEAR_FAILURE;
+	}
+
+	if (outer != NULL
+		&& (memcmp(outer->mldsa_pk, parsed->mldsa_pk, MLDSA44_PK_LEN) != 0
+			|| memcmp(outer->ed25519.pub, parsed->ed25519.pub,
+				CURVE25519_LEN) != 0)) {
+		mldsa44_ed25519_key_free(parsed);
+		dropbear_log(LOG_ERR,
+			"Error parsing mldsa44-ed25519 key, mismatch pubkey");
+		return DROPBEAR_FAILURE;
+	}
+
+	mldsa44_ed25519_key_free(outer);
+	akey->mldsa44_ed25519_key = parsed;
+	return DROPBEAR_SUCCESS;
+}
+#endif /* DROPBEAR_MLDSA44_ED25519 */

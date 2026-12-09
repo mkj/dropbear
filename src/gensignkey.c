@@ -5,6 +5,7 @@
 #include "genrsa.h"
 #include "gendss.h"
 #include "gened25519.h"
+#include "compsig_mldsa44_ed25519.h"
 #include "signkey.h"
 #include "dbrandom.h"
 
@@ -88,6 +89,11 @@ int signkey_generate(enum signkey_type keytype, int bits, const char* filename, 
 #if DROPBEAR_ED25519
 		case DROPBEAR_SIGNKEY_ED25519:
 			key->ed25519key = gen_ed25519_priv_key(bits);
+			break;
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+		case DROPBEAR_SIGNKEY_MLDSA44_ED25519:
+			key->mldsa44_ed25519_key = gen_mldsa44_ed25519_priv_key();
 			break;
 #endif
 		default:

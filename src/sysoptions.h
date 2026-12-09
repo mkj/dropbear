@@ -212,7 +212,7 @@
 #define DROPBEAR_SHA256 1
 #define DROPBEAR_SHA384 (DROPBEAR_ECC_384)
 /* LTC SHA384 depends on SHA512 */
-#define DROPBEAR_ED25519_DEP (DROPBEAR_ED25519)
+#define DROPBEAR_ED25519_DEP ((DROPBEAR_ED25519) || (DROPBEAR_MLDSA44_ED25519))
 #define DROPBEAR_SHA512 ((DROPBEAR_SHA2_512_HMAC) || (DROPBEAR_ECC_521) \
 			|| (DROPBEAR_SHA384) || (DROPBEAR_DH_GROUP16) \
 			|| (DROPBEAR_ED25519_DEP) || (DROPBEAR_SNTRUP761) \
@@ -232,13 +232,13 @@
 #define DROPBEAR_PQHYBRID (DROPBEAR_SNTRUP761 || DROPBEAR_MLKEM768)
 #define DROPBEAR_CURVE25519_DEP (DROPBEAR_CURVE25519 || DROPBEAR_PQHYBRID)
 
-#define DROPBEAR_MLDSA44_DEP 0
+#define DROPBEAR_MLDSA44_DEP (DROPBEAR_MLDSA44_ED25519)
 #define DROPBEAR_MLDSA87_DEP 0
 #define DROPBEAR_MLDSA_DEP ((DROPBEAR_MLDSA44_DEP) || (DROPBEAR_MLDSA87_DEP))
-#define DROPBEAR_COMPSIG_DEP 0
+#define DROPBEAR_COMPSIG_DEP (DROPBEAR_MLDSA44_ED25519)
 
-/* Dropbear only uses server-sig-algs, only needed if we have rsa-sha256 pubkey auth */
-#define DROPBEAR_EXT_INFO ((DROPBEAR_RSA_SHA256) \
+/* server-sig-algs is needed for rsa-sha256 upgrades or composite PQ pubkey auth */
+#define DROPBEAR_EXT_INFO (((DROPBEAR_RSA_SHA256) || (DROPBEAR_COMPSIG_DEP)) \
 		&& ((DROPBEAR_CLI_PUBKEY_AUTH) || (DROPBEAR_SVR_PUBKEY_AUTH)))
 
 /* roughly 2x 521 bits */
@@ -361,7 +361,7 @@
 	#error "At least one encryption algorithm must be enabled. AES128 is recommended."
 #endif
 
-#if !(DROPBEAR_RSA || DROPBEAR_DSS || DROPBEAR_ECDSA || DROPBEAR_ED25519)
+#if !(DROPBEAR_RSA || DROPBEAR_DSS || DROPBEAR_ECDSA || DROPBEAR_ED25519 || DROPBEAR_MLDSA44_ED25519)
 	#error "At least one hostkey or public-key algorithm must be enabled; RSA is recommended."
 #endif
 
