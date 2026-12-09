@@ -549,8 +549,15 @@ out:
 char *
 algolist_string(const algo_type algos[])
 {
+	const algo_type *a;
+	unsigned int alloc_len = 4 + 1; /* 4B SSH length + NUL terminator */
 	char *ret_list;
-	buffer *b = buf_new(200);
+	buffer *b;
+
+	for (a = algos; a->name != NULL; a++) {
+		alloc_len += strlen(a->name) + 1; /* name + comma */
+	}
+	b = buf_new(alloc_len);
 	buf_put_algolist(b, algos);
 	buf_setpos(b, b->len);
 	buf_putbyte(b, '\0');
