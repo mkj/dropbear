@@ -45,7 +45,7 @@ _COMMONOBJS=dbutil.o buffer.o dbhelpers.o \
 		ltc_prng.o ecc.o ecdsa.o sk-ecdsa.o crypto_desc.o \
 		curve25519.o ed25519.o sk-ed25519.o \
 		libcrux_core.o libcrux_mldsa.o mldsa.o compsig.o \
-		compsig_mldsa44_ed25519.o \
+		compsig_mldsa44_ed25519.o compsig_mldsa87_p384.o \
 		dbmalloc.o dbctype.o \
 		gensignkey.o gendss.o genrsa.o gened25519.o
 COMMONOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_COMMONOBJS))
@@ -338,12 +338,14 @@ fuzz-hostkeys:
 	dropbearkey -t ecdsa -size 256 -f keye
 	dropbearkey -t ed25519 -f keyed25519
 	dropbearkey -t mldsa44-ed25519 -f keymldsa44
+	dropbearkey -t mldsa87-p384 -f keymldsa87
 	echo > hostkeys.c
 	/usr/bin/xxd -i -a keyr >> hostkeys.c
 	/usr/bin/xxd -i -a keye >> hostkeys.c
 	/usr/bin/xxd -i -a keyd >> hostkeys.c
 	/usr/bin/xxd -i -a keyed25519 >> hostkeys.c
 	/usr/bin/xxd -i -a keymldsa44 >> hostkeys.c
+	/usr/bin/xxd -i -a keymldsa87 >> hostkeys.c
 
 fuzz-clean:
 	-rm -f fuzz/*.o $(FUZZ_TARGETS) $(FUZZER_OPTIONS)

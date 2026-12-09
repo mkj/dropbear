@@ -155,6 +155,11 @@ static void svr_ensure_hostkey(void) {
 			fn = MLDSA44_ED25519_PRIV_FILENAME;
 			break;
 #endif
+#if DROPBEAR_MLDSA87_P384
+		case DROPBEAR_SIGNKEY_MLDSA87_P384:
+			fn = MLDSA87_P384_PRIV_FILENAME;
+			break;
+#endif
 		default:
 			dropbear_assert(0);
 	}

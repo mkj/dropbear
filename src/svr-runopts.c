@@ -64,6 +64,9 @@ static void printhelp(const char * progname) {
 #if DROPBEAR_MLDSA44_ED25519
 					"		- mldsa44-ed25519 %s\n"
 #endif
+#if DROPBEAR_MLDSA87_P384
+					"		- mldsa87-p384 %s\n"
+#endif
 #if DROPBEAR_SVR_PUBKEY_AUTH
 					"-D <dir>	Directory containing authorized_keys file\n"
 #endif
@@ -139,6 +142,9 @@ static void printhelp(const char * progname) {
 #endif
 #if DROPBEAR_MLDSA44_ED25519
 					MLDSA44_ED25519_PRIV_FILENAME,
+#endif
+#if DROPBEAR_MLDSA87_P384
+					MLDSA87_P384_PRIV_FILENAME,
 #endif
 					MAX_AUTH_TRIES,
 					DROPBEAR_MAX_PORTS, DROPBEAR_DEFPORT, DROPBEAR_PIDFILE,
@@ -620,6 +626,14 @@ static void loadhostkey(const char *keyfile, int fatal_duplicate) {
 			fatal_duplicate);
 	}
 #endif
+#if DROPBEAR_MLDSA87_P384
+	if (type == DROPBEAR_SIGNKEY_MLDSA87_P384) {
+		loadhostkey_helper("mldsa87-p384",
+			(void**)&read_key->mldsa87_p384_key,
+			(void**)&svr_opts.hostkey->mldsa87_p384_key,
+			fatal_duplicate);
+	}
+#endif
 
 	sign_key_free(read_key);
 	TRACE(("leave loadhostkey"))
@@ -663,6 +677,9 @@ void load_all_hostkeys() {
 #endif
 #if DROPBEAR_MLDSA44_ED25519
 		loadhostkey(MLDSA44_ED25519_PRIV_FILENAME, 0);
+#endif
+#if DROPBEAR_MLDSA87_P384
+		loadhostkey(MLDSA87_P384_PRIV_FILENAME, 0);
 #endif
 	}
 
@@ -742,6 +759,13 @@ void load_all_hostkeys() {
 #if DROPBEAR_MLDSA44_ED25519
 	if (!svr_opts.delay_hostkey && !svr_opts.hostkey->mldsa44_ed25519_key) {
 		disablekey(DROPBEAR_SIGNATURE_MLDSA44_ED25519);
+	} else {
+		any_keys = 1;
+	}
+#endif
+#if DROPBEAR_MLDSA87_P384
+	if (!svr_opts.delay_hostkey && !svr_opts.hostkey->mldsa87_p384_key) {
+		disablekey(DROPBEAR_SIGNATURE_MLDSA87_P384);
 	} else {
 		any_keys = 1;
 	}

@@ -201,6 +201,16 @@ static void load_fixed_hostkeys(void) {
     }
 #endif
 
+#if DROPBEAR_MLDSA87_P384
+    buf_setlen(b, 0);
+    buf_putbytes(b, keymldsa87, keymldsa87_len);
+    buf_setpos(b, 0);
+    type = DROPBEAR_SIGNKEY_MLDSA87_P384;
+    if (buf_get_priv_key(b, svr_opts.hostkey, &type) == DROPBEAR_FAILURE) {
+        dropbear_exit("failed fixed mldsa87-p384 hostkey");
+    }
+#endif
+
     buf_free(b);
 }
 

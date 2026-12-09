@@ -32,6 +32,7 @@ struct dropbear_DSS_Key;
 struct dropbear_RSA_Key;
 struct dropbear_ED25519_Key;
 struct dropbear_MLDSA44_ED25519_Key;
+struct dropbear_MLDSA87_P384_Key;
 
 /* Must match with signature_type below */
 enum signkey_type {
@@ -57,6 +58,9 @@ enum signkey_type {
 #endif
 #if DROPBEAR_MLDSA44_ED25519
 	DROPBEAR_SIGNKEY_MLDSA44_ED25519,
+#endif
+#if DROPBEAR_MLDSA87_P384
+	DROPBEAR_SIGNKEY_MLDSA87_P384,
 #endif
 	DROPBEAR_SIGNKEY_NUM_NAMED,
 	DROPBEAR_SIGNKEY_ECDSA_KEYGEN = 70, /* just "ecdsa" for keygen */
@@ -85,6 +89,9 @@ enum signature_type {
 #endif
 #if DROPBEAR_MLDSA44_ED25519
 	DROPBEAR_SIGNATURE_MLDSA44_ED25519 = DROPBEAR_SIGNKEY_MLDSA44_ED25519,
+#endif
+#if DROPBEAR_MLDSA87_P384
+	DROPBEAR_SIGNATURE_MLDSA87_P384 = DROPBEAR_SIGNKEY_MLDSA87_P384,
 #endif
 #if DROPBEAR_RSA
 #if DROPBEAR_RSA_SHA1
@@ -133,6 +140,9 @@ struct SIGN_key {
 #endif
 #if DROPBEAR_MLDSA44_ED25519
 	struct dropbear_MLDSA44_ED25519_Key * mldsa44_ed25519_key;
+#endif
+#if DROPBEAR_MLDSA87_P384
+	struct dropbear_MLDSA87_P384_Key * mldsa87_p384_key;
 #endif
 
 #if DROPBEAR_SK_ECDSA || DROPBEAR_SK_ED25519

@@ -154,7 +154,14 @@
 #define DROPBEAR_SHA2_512_HMAC 0
 #endif
 
-#define DROPBEAR_ECDSA_DEP (DROPBEAR_ECDSA)
+#if DROPBEAR_FUZZ
+#if defined(DROPBEAR_MLDSA87_P384)
+#undef DROPBEAR_MLDSA87_P384
+#endif
+#define DROPBEAR_MLDSA87_P384 1
+#endif
+
+#define DROPBEAR_ECDSA_DEP ((DROPBEAR_ECDSA) || (DROPBEAR_MLDSA87_P384))
 #define DROPBEAR_ECC ((DROPBEAR_ECDH) || (DROPBEAR_ECDSA_DEP))
 
 /* Debian doesn't define this in system headers */
@@ -170,6 +177,10 @@
 #endif
 #ifndef DROPBEAR_ECC_521
 #define DROPBEAR_ECC_521 (DROPBEAR_ECC)
+#endif
+
+#if DROPBEAR_MLDSA87_P384 && !DROPBEAR_ECC_384
+	#error "DROPBEAR_MLDSA87_P384 requires DROPBEAR_ECC_384"
 #endif
 
 /* Only include necessary ECC curves building libtomcrypt */
@@ -233,9 +244,9 @@
 #define DROPBEAR_CURVE25519_DEP (DROPBEAR_CURVE25519 || DROPBEAR_PQHYBRID)
 
 #define DROPBEAR_MLDSA44_DEP (DROPBEAR_MLDSA44_ED25519)
-#define DROPBEAR_MLDSA87_DEP 0
+#define DROPBEAR_MLDSA87_DEP (DROPBEAR_MLDSA87_P384)
 #define DROPBEAR_MLDSA_DEP ((DROPBEAR_MLDSA44_DEP) || (DROPBEAR_MLDSA87_DEP))
-#define DROPBEAR_COMPSIG_DEP (DROPBEAR_MLDSA44_ED25519)
+#define DROPBEAR_COMPSIG_DEP ((DROPBEAR_MLDSA44_ED25519) || (DROPBEAR_MLDSA87_P384))
 
 /* server-sig-algs is needed for rsa-sha256 upgrades or composite PQ pubkey auth */
 #define DROPBEAR_EXT_INFO (((DROPBEAR_RSA_SHA256) || (DROPBEAR_COMPSIG_DEP)) \
@@ -361,7 +372,7 @@
 	#error "At least one encryption algorithm must be enabled. AES128 is recommended."
 #endif
 
-#if !(DROPBEAR_RSA || DROPBEAR_DSS || DROPBEAR_ECDSA || DROPBEAR_ED25519 || DROPBEAR_MLDSA44_ED25519)
+#if !(DROPBEAR_RSA || DROPBEAR_DSS || DROPBEAR_ECDSA || DROPBEAR_ED25519 || DROPBEAR_MLDSA44_ED25519 || DROPBEAR_MLDSA87_P384)
 	#error "At least one hostkey or public-key algorithm must be enabled; RSA is recommended."
 #endif
 

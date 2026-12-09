@@ -58,6 +58,7 @@
 #include "gened25519.h"
 #include "ecdsa.h"
 #include "compsig_mldsa44_ed25519.h"
+#include "compsig_mldsa87_p384.h"
 #include "crypto_desc.h"
 #include "dbrandom.h"
 #include "gensignkey.h"
@@ -75,6 +76,8 @@
 #define DEFAULT_KEY_TYPE_NAME "dss"
 #elif DROPBEAR_MLDSA44_ED25519
 #define DEFAULT_KEY_TYPE_NAME "mldsa44-ed25519"
+#elif DROPBEAR_MLDSA87_P384
+#define DEFAULT_KEY_TYPE_NAME "mldsa87-p384"
 #endif
 
 static void printhelp(char * progname);
@@ -106,6 +109,9 @@ static void printhelp(char * progname) {
 #if DROPBEAR_MLDSA44_ED25519
 					"		mldsa44-ed25519\n"
 #endif
+#if DROPBEAR_MLDSA87_P384
+					"		mldsa87-p384\n"
+#endif
 					"-f filename    Use filename for the secret key.\n"
 					"               ~/.ssh/id_dropbear is recommended for client keys.\n"
 					"-s bits	Key size in bits, should be a multiple of 8 (optional)\n"
@@ -131,6 +137,9 @@ static void printhelp(char * progname) {
 #if DROPBEAR_MLDSA44_ED25519
 					"           mldsa44-ed25519 has a fixed size (omit -s)\n"
 #endif
+#if DROPBEAR_MLDSA87_P384
+					"           mldsa87-p384 has a fixed size (omit -s)\n"
+#endif
 					"-y		Just print the publickey and fingerprint for the\n		private key in <filename>.\n"
 					"-C		Specify the key comment (email).\n"
 #if DEBUG_TRACE
@@ -153,6 +162,12 @@ static void check_signkey_bits(enum signkey_type type, int bits)
 #endif
 #if DROPBEAR_MLDSA44_ED25519
 		case DROPBEAR_SIGNKEY_MLDSA44_ED25519:
+			(void)bits;
+			dropbear_exit("ML-DSA composite keys have a fixed size. Omit -s\n");
+			break;
+#endif
+#if DROPBEAR_MLDSA87_P384
+		case DROPBEAR_SIGNKEY_MLDSA87_P384:
 			(void)bits;
 			dropbear_exit("ML-DSA composite keys have a fixed size. Omit -s\n");
 			break;
@@ -293,6 +308,13 @@ int main(int argc, char ** argv) {
 		|| strcmp(typetext, COMPSIG_SIG_NAME_44_ED25519) == 0)
 	{
 		keytype = DROPBEAR_SIGNKEY_MLDSA44_ED25519;
+	}
+#endif
+#if DROPBEAR_MLDSA87_P384
+	if (strcmp(typetext, "mldsa87-p384") == 0
+		|| strcmp(typetext, COMPSIG_SIG_NAME_87_P384) == 0)
+	{
+		keytype = DROPBEAR_SIGNKEY_MLDSA87_P384;
 	}
 #endif
 

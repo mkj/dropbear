@@ -10,6 +10,7 @@
 #include "dss.h"
 #include "ed25519.h"
 #include "compsig_mldsa44_ed25519.h"
+#include "compsig_mldsa87_p384.h"
 
 #if DROPBEAR_RSA
 /* OpenSSH raw private RSA format is
@@ -189,3 +190,40 @@ int buf_get_mldsa44_ed25519_priv_ossh(buffer *buf, sign_key *akey) {
 	return DROPBEAR_SUCCESS;
 }
 #endif /* DROPBEAR_MLDSA44_ED25519 */
+
+#if DROPBEAR_MLDSA87_P384
+void buf_put_mldsa87_p384_priv_ossh(buffer *buf, const sign_key *akey) {
+	dropbear_assert(akey != NULL && akey->mldsa87_p384_key != NULL);
+	buf_put_mldsa87_p384_priv_key(buf, akey->mldsa87_p384_key);
+}
+
+int buf_get_mldsa87_p384_priv_ossh(buffer *buf, sign_key *akey) {
+	dropbear_mldsa87_p384_key *outer = akey->mldsa87_p384_key;
+	dropbear_mldsa87_p384_key *parsed = NULL;
+
+	parsed = (dropbear_mldsa87_p384_key *)m_malloc(sizeof(*parsed));
+	if (buf_get_mldsa87_p384_priv_key(buf, parsed) != DROPBEAR_SUCCESS) {
+		mldsa87_p384_key_free(parsed);
+		return DROPBEAR_FAILURE;
+	}
+
+	if (outer != NULL && outer->ecdsa_key != NULL
+		&& (memcmp(outer->mldsa_pk, parsed->mldsa_pk, MLDSA87_PK_LEN) != 0
+			|| outer->ecdsa_key->dp != parsed->ecdsa_key->dp
+			|| ltc_mp.compare(outer->ecdsa_key->pubkey.x,
+				parsed->ecdsa_key->pubkey.x) != LTC_MP_EQ
+			|| ltc_mp.compare(outer->ecdsa_key->pubkey.y,
+				parsed->ecdsa_key->pubkey.y) != LTC_MP_EQ
+			|| ltc_mp.compare(outer->ecdsa_key->pubkey.z,
+				parsed->ecdsa_key->pubkey.z) != LTC_MP_EQ)) {
+		mldsa87_p384_key_free(parsed);
+		dropbear_log(LOG_ERR,
+			"Error parsing mldsa87-p384 key, mismatch pubkey");
+		return DROPBEAR_FAILURE;
+	}
+
+	mldsa87_p384_key_free(outer);
+	akey->mldsa87_p384_key = parsed;
+	return DROPBEAR_SUCCESS;
+}
+#endif /* DROPBEAR_MLDSA87_P384 */

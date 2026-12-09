@@ -41,6 +41,7 @@
 #include "ed25519.h"
 #include "ecdsa.h"
 #include "compsig_mldsa44_ed25519.h"
+#include "compsig_mldsa87_p384.h"
 #include "signkey_ossh.h"
 
 static const unsigned char OSSH_PKEY_BLOB[] =
@@ -627,6 +628,12 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 			ret = buf_get_mldsa44_ed25519_priv_ossh(blobbuf, retkey);
 		}
 #endif
+#if DROPBEAR_MLDSA87_P384
+		if (type == DROPBEAR_SIGNKEY_MLDSA87_P384) {
+			errmsg = "Error parsing OpenSSH mldsa87-p384 key";
+			ret = buf_get_mldsa87_p384_priv_ossh(blobbuf, retkey);
+		}
+#endif
 #if DROPBEAR_ECDSA
 		if (signkey_is_ecdsa(type)) {
 			errmsg = "Error parsing OpenSSH ecdsa key";
@@ -1013,6 +1020,9 @@ static int openssh_write(const char *filename, sign_key *key,
 #if DROPBEAR_MLDSA44_ED25519
 		|| key->type == DROPBEAR_SIGNKEY_MLDSA44_ED25519
 #endif
+#if DROPBEAR_MLDSA87_P384
+		|| key->type == DROPBEAR_SIGNKEY_MLDSA87_P384
+#endif
 #if DROPBEAR_ECDSA
 		|| signkey_is_ecdsa(key->type)
 #endif
@@ -1034,6 +1044,11 @@ static int openssh_write(const char *filename, sign_key *key,
 #if DROPBEAR_MLDSA44_ED25519
 		if (key->type == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
 			buf_put_mldsa44_ed25519_priv_ossh(keyblob, key);
+		}
+#endif
+#if DROPBEAR_MLDSA87_P384
+		if (key->type == DROPBEAR_SIGNKEY_MLDSA87_P384) {
+			buf_put_mldsa87_p384_priv_ossh(keyblob, key);
 		}
 #endif
 #if DROPBEAR_ECDSA
