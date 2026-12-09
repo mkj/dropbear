@@ -143,7 +143,7 @@ static sign_key *dropbear_read(const char* filename) {
 	if (buf_get_priv_key(buf, ret, &type) == DROPBEAR_FAILURE){
 		goto error;
 	}
-	buf_free(buf);
+	buf_burn_free(buf);
 
 	ret->type = type;
 
@@ -151,7 +151,7 @@ static sign_key *dropbear_read(const char* filename) {
 
 error:
 	if (buf) {
-		buf_free(buf);
+		buf_burn_free(buf);
 	}
 	if (ret) {
 		sign_key_free(ret);
@@ -169,7 +169,7 @@ static int dropbear_write(const char*filename, sign_key * key) {
 	buf_put_priv_key(buf, key, key->type);
 	buf_setpos(buf, 0);
 	ret = buf_writefile(buf, filename, 0);
-	buf_free(buf);
+	buf_burn_free(buf);
 	if (ret == DROPBEAR_SUCCESS) {
 		return 1;
 	}
@@ -1100,7 +1100,7 @@ static int openssh_write(const char *filename, sign_key *key,
 
 	error:
 	if (outblob) {
-		memset(outblob, 0, outlen);
+		m_burn(outblob, outlen);
 		m_free(outblob);
 	}
 	if (keyblob) {
