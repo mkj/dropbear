@@ -24,7 +24,11 @@ async def run(addr, port):
                 i = random.randrange(0, len(chans))
                 l = len(chans)
                 print(f" del {i}/{l}")
-                del chans[i]
+                stdin, _, _ = chans.pop(i)
+                await stdin.wait_closed()
+
+        for stdin, _, _ in chans:
+            await stdin.wait_closed()
 
 def test_concurrent(request, dropbear):
     opt = request.config.option
