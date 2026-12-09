@@ -152,15 +152,21 @@ void buf_put_ecc_raw_pubkey_string(buffer *buf, ecc_key *key) {
 	buf_incrwritepos(buf, len);
 }
 
-/* For the "ephemeral public key octet string" in ECDH (rfc5656 section 4) */
-ecc_key * buf_get_ecc_raw_pubkey(buffer *buf, const struct dropbear_ecc_curve *curve) {
+static ecc_key * buf_get_ecc_point(buffer *buf,
+		const struct dropbear_ecc_curve *curve, int reject_zero_coord) {
 	ecc_key *key = NULL;
 	int ret = DROPBEAR_FAILURE;
-	const unsigned int size = curve->dp->size;
+	unsigned int size;
 	unsigned char first;
 
-	TRACE(("enter buf_get_ecc_raw_pubkey"))
+	TRACE(("enter buf_get_ecc_point"))
 
+	if (buf == NULL || curve == NULL || curve->dp == NULL || buf->len == 0U) {
+		TRACE(("leave, empty or missing curve"))
+		return NULL;
+	}
+
+	size = (unsigned int)curve->dp->size;
 	buf_setpos(buf, 0);
 	first = buf_getbyte(buf);
 	if (first == 2 || first == 3) {
@@ -194,14 +200,16 @@ ecc_key * buf_get_ecc_raw_pubkey(buffer *buf, const struct dropbear_ecc_curve *c
 		goto out;
 	}
 
-   /* SEC1 3.2.3.1 Check that Q != 0 */
-	if (mp_cmp_d(key->pubkey.x, 0) == LTC_MP_EQ) {
-		TRACE(("failed, x == 0"))
-		goto out;
-	}
-	if (mp_cmp_d(key->pubkey.y, 0) == LTC_MP_EQ) {
-		TRACE(("failed, y == 0"))
-		goto out;
+	if (reject_zero_coord) {
+		/* SEC1 3.2.3.1 Check that Q != 0 */
+		if (mp_cmp_d(key->pubkey.x, 0) == LTC_MP_EQ) {
+			TRACE(("failed, x == 0"))
+			goto out;
+		}
+		if (mp_cmp_d(key->pubkey.y, 0) == LTC_MP_EQ) {
+			TRACE(("failed, y == 0"))
+			goto out;
+		}
 	}
 
 	ret = DROPBEAR_SUCCESS;
@@ -217,6 +225,16 @@ ecc_key * buf_get_ecc_raw_pubkey(buffer *buf, const struct dropbear_ecc_curve *c
 
 	return key;
 
+}
+
+/* For the "ephemeral public key octet string" in ECDH (rfc5656 section 4) */
+ecc_key * buf_get_ecc_raw_pubkey(buffer *buf, const struct dropbear_ecc_curve *curve) {
+	return buf_get_ecc_point(buf, curve, 1);
+}
+
+/* Uncompressed SEC1 point parser allowing valid zero coordinates on prime-order curves */
+ecc_key * buf_get_ecc_sig_pubkey(buffer *buf, const struct dropbear_ecc_curve *curve) {
+	return buf_get_ecc_point(buf, curve, 0);
 }
 
 /* a modified version of libtomcrypt's "ecc_shared_secret" to output
@@ -268,6 +286,59 @@ mp_int * dropbear_ecc_shared_secret(ecc_key *public_key, const ecc_key *private_
 		dropbear_exit("ECC error");
 	}
 	return shared_secret;
+}
+
+int dropbear_ecc_validate_priv_key(const ecc_key *key) {
+	int ret = DROPBEAR_FAILURE;
+	void *order = NULL, *prime = NULL;
+	ecc_point *G = NULL, *derived = NULL;
+
+	if (key == NULL || key->dp == NULL || key->k == NULL) {
+		return DROPBEAR_FAILURE;
+	}
+
+	G = ltc_ecc_new_point();
+	derived = ltc_ecc_new_point();
+	if (ltc_init_multi(&order, &prime, NULL) != CRYPT_OK || !G || !derived) {
+		goto out;
+	}
+
+	if (ltc_mp.read_radix(order, (char *)key->dp->order, 16) != CRYPT_OK) {
+		goto out;
+	}
+	if (ltc_mp.compare_d(key->k, 0) != LTC_MP_GT
+		|| ltc_mp.compare(key->k, order) != LTC_MP_LT) {
+		goto out;
+	}
+
+	if (ltc_mp.read_radix(prime, (char *)key->dp->prime, 16) != CRYPT_OK
+		|| ltc_mp.read_radix(G->x, (char *)key->dp->Gx, 16) != CRYPT_OK
+		|| ltc_mp.read_radix(G->y, (char *)key->dp->Gy, 16) != CRYPT_OK
+		|| ltc_mp.set_int(G->z, 1) != CRYPT_OK) {
+		goto out;
+	}
+
+	if (ltc_mp.ecc_ptmul(key->k, G, derived, prime, 1) != CRYPT_OK) {
+		goto out;
+	}
+
+	if (ltc_mp.compare(derived->x, key->pubkey.x) == LTC_MP_EQ
+		&& ltc_mp.compare(derived->y, key->pubkey.y) == LTC_MP_EQ
+		&& ltc_mp.compare(derived->z, key->pubkey.z) == LTC_MP_EQ) {
+		ret = DROPBEAR_SUCCESS;
+	}
+
+out:
+	if (G) {
+		ltc_ecc_del_point(G);
+	}
+	if (derived) {
+		ltc_ecc_del_point(derived);
+	}
+	if (order && prime) {
+		ltc_deinit_multi(order, prime, NULL);
+	}
+	return ret;
 }
 
 #endif

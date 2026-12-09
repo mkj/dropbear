@@ -201,52 +201,48 @@ void buf_put_ecdsa_sign(buffer *buf, const ecc_key *key, const buffer *data_buf)
 
 	for (;;) {
 		ecc_key R_key; /* ephemeral key */
+		int retry = 0;
+		int sign_err = 1;
+
 		/* Beware that at present ecc_make_key_ex() can have significant timing leakage
 		 * with zeroed top bits. An extra random factor is applied to mitigate this. */
 		if (ecc_make_key_ex(NULL, dropbear_ltc_prng, &R_key, key->dp) != CRYPT_OK) {
 			goto out;
 		}
 		/* r = x mod p */
-		if (ltc_mp.mpdiv(R_key.pubkey.x, p, NULL, r) != CRYPT_OK) {
-			goto out;
+		if (ltc_mp.mpdiv(R_key.pubkey.x, p, NULL, r) == CRYPT_OK) {
+			if (ltc_mp.compare_d(r, 0) == LTC_MP_EQ) {
+				/* try again */
+				retry = 1;
+			} else {
+				/* Random factor b to apply to R_key.k */
+				gen_random_mpint(p, b);
+				/* k*b */
+				if (ltc_mp.mulmod(R_key.k, b, p, R_key.k) == CRYPT_OK
+					/* kinv = 1/kb */
+					&& ltc_mp.invmod(R_key.k, p, R_key.k) == CRYPT_OK
+					/* d long term private key: d = d / kb */
+					&& ltc_mp.mulmod(key->k, R_key.k, p, d) == CRYPT_OK
+					/* s = d*r/kb */
+					&& ltc_mp.mulmod(d, r, p, s) == CRYPT_OK
+					/* e/kb */
+					&& ltc_mp.mulmod(e, R_key.k, p, e) == CRYPT_OK
+					/* s = e/kb + d*r/kb */
+					&& ltc_mp.add(e, s, s) == CRYPT_OK
+					/* s' = s * b = (e + dr)/k for unblinding */
+					&& ltc_mp.mulmod(s, b, p, s) == CRYPT_OK) {
+					sign_err = 0;
+				}
+			}
 		}
-		if (ltc_mp.compare_d(r, 0) == LTC_MP_EQ) {
-			/* try again */
-			ecc_free(&R_key);
+		m_mp_burn((mp_int *)R_key.k);
+		ecc_free(&R_key);
+		if (retry) {
 			continue;
 		}
-		/* Random factor b to apply to R_key.k */
-		gen_random_mpint(p, b);
-		/* k*b */
-		if (ltc_mp.mulmod(R_key.k, b, p, R_key.k) != CRYPT_OK) {
+		if (sign_err) {
 			goto out;
 		}
-		/* kinv = 1/kb */
-		if (ltc_mp.invmod(R_key.k, p, R_key.k) != CRYPT_OK) {
-			goto out;
-		}
-		/* d long term private key */
-		/* d = d / kb */
-		if (ltc_mp.mulmod(key->k, R_key.k, p, d) != CRYPT_OK) {
-			goto out;
-		}
-		/* s = d*r/kb */
-		if (ltc_mp.mulmod(d, r, p, s) != CRYPT_OK) {
-			goto out;
-		}
-		/* e/kb */
-		if (ltc_mp.mulmod(e, R_key.k, p, e) != CRYPT_OK) {
-			goto out;
-		}
-		/* s = e/kb + d*r/kb */
-		if (ltc_mp.add(e, s, s) != CRYPT_OK) {
-			goto out;
-		}
-		/* s' = s * b = (e + dr)/k for unblinding */
-		if (ltc_mp.mulmod(s, b, p, s) != CRYPT_OK) {
-			goto out;
-		}
-		ecc_free(&R_key);
 
 		if (ltc_mp.compare_d(s, 0) != LTC_MP_EQ) {
 			break;
@@ -273,6 +269,7 @@ out:
 	if (sigbuf) {
 		buf_free(sigbuf);
 	}
+	m_burn(hash, sizeof(hash));
 
 	if (err == DROPBEAR_FAILURE) {
 		dropbear_exit("ECC error");
@@ -281,18 +278,24 @@ out:
 
 /* returns values in s and r
    returns DROPBEAR_SUCCESS or DROPBEAR_FAILURE */
-static int buf_get_ecdsa_verify_params(buffer *buf,
+static int buf_get_ecdsa_verify_params(buffer *buf, unsigned int max_mpint_bytes,
 			void *r, void* s) {
 	int ret = DROPBEAR_FAILURE;
 	unsigned int sig_len;
 	unsigned int sig_pos;
 
-	sig_len = buf_getint(buf);
-	sig_pos = buf->pos;
-	if (buf_getmpint(buf, r) != DROPBEAR_SUCCESS) {
+	if (buf->pos > buf->len || buf->len - buf->pos < 4U) {
 		goto out;
 	}
-	if (buf_getmpint(buf, s) != DROPBEAR_SUCCESS) {
+	sig_len = buf_getint(buf);
+	sig_pos = buf->pos;
+	if (sig_len > buf->len - sig_pos) {
+		goto out;
+	}
+	if (buf_getmpint_strict(buf, (mp_int *)r, max_mpint_bytes) != DROPBEAR_SUCCESS) {
+		goto out;
+	}
+	if (buf_getmpint_strict(buf, (mp_int *)s, max_mpint_bytes) != DROPBEAR_SUCCESS) {
 		goto out;
 	}
 	if (buf->pos - sig_pos != sig_len) {
@@ -337,7 +340,7 @@ int buf_ecdsa_verify(buffer *buf, const ecc_key *key, const buffer *data_buf) {
 		dropbear_exit("ECC error");
 	}
 
-	if (buf_get_ecdsa_verify_params(buf, r, s) != DROPBEAR_SUCCESS) {
+	if (buf_get_ecdsa_verify_params(buf, (unsigned int)curve->dp->size + 1U, r, s) != DROPBEAR_SUCCESS) {
 		goto out;
 	}
 
