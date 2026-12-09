@@ -135,9 +135,11 @@ class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 		self.timeout = timeout
 		self.response = response
 		self.sink = None
+		self.accepted = threading.Event()
 
 	class Handler(socketserver.StreamRequestHandler):
 		def handle(self):
+			self.server.accepted.set()
 			if isinstance(self.server.response, queue.Queue):
 				while True:
 					i = self.server.response.get()

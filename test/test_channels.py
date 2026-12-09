@@ -105,33 +105,56 @@ def test_tcpflushout(request, dropbear, size, fwd_flag):
 	dat1 = os.urandom(size)
 	dat2 = os.urandom(size)
 	q = queue.Queue()
+	with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+		s.bind(("127.0.0.1", 0))
+		fwd_port = s.getsockname()[1]
+
 	with HandleTcp(0, timeout=1, response=q) as tcp:
+		r = dbclient(request, "-o", "ExitOnForwardFailure=yes",
+			f"-{fwd_flag}", f"{fwd_port}:127.0.0.1:{tcp.port}",
+			"echo -n start; cat; echo -n done",
+			text=True, background=True,
+			stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+		c = None
+		try:
+			# wait for the listener and remote command to start
+			assert r.stdout.read(5) == "start"
+			# open a tcp connection and wait until the forwarded channel reaches HandleTcp
+			c = socket.create_connection(("127.0.0.1", fwd_port), timeout=10)
+			assert tcp.accepted.wait(timeout=10)
 
-		r = dbclient(request, f"-{fwd_flag}", f"7788:127.0.0.1:{tcp.port}", "sleep 0.1; echo -n done",
-			text=True, background=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-		# time to let the listener start
-		time.sleep(0.1)
-		# open a tcp connection
-		c = socket.create_connection(("localhost", 7788))
+			# let the remote command exit and wait for the session channel to close
+			r.stdin.close()
+			assert r.stdout.read(4) == "done"
+			for l in r.stderr:
+				if "Waiting for other channels to close..." in l:
+					break
+			else:
+				pytest.fail("dbclient did not wait for forwarded channel")
 
-		# wait for the shell to finish. sleep a bit longer in case it exits.
-		assert r.stdout.read(4) == "done"
-		time.sleep(0.1)
+			# now the shell has finished, we can write on the tcp socket
+			c.sendall(dat2)
+			c.shutdown(socket.SHUT_WR)
+			q.put(dat1)
 
-		# now the shell has finished, we can write on the tcp socket
-		c.sendall(dat2)
-		c.shutdown(socket.SHUT_WR)
-		q.put(dat1)
+			# return a tcp response
+			q.put(None)
+			# check hasn't exited
+			assert r.poll() is None
 
-		# return a tcp response
-		q.put(None)
-		# check hasn't exited
-		assert r.poll() == None
-
-		# read the response
-		assert readall_socket(c) == dat1
-		c.close()
-		assert tcp.inbound() == dat2
-		# check has exited, allow time for dbclient to exit
-		time.sleep(0.1)
-		assert r.poll() == 0
+			# read the response
+			assert readall_socket(c) == dat1
+			c.close()
+			c = None
+			assert tcp.inbound() == dat2
+			# check has exited
+			assert r.wait(timeout=10) == 0
+		finally:
+			if c is not None:
+				c.close()
+			if r.poll() is None:
+				r.kill()
+				r.wait()
+			r.stdin.close()
+			r.stdout.close()
+			r.stderr.close()
