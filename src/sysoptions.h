@@ -154,7 +154,8 @@
 #define DROPBEAR_SHA2_512_HMAC 0
 #endif
 
-#define DROPBEAR_ECC ((DROPBEAR_ECDH) || (DROPBEAR_ECDSA))
+#define DROPBEAR_ECDSA_DEP (DROPBEAR_ECDSA)
+#define DROPBEAR_ECC ((DROPBEAR_ECDH) || (DROPBEAR_ECDSA_DEP))
 
 /* Debian doesn't define this in system headers */
 #if !defined(LTM_DESC) && (DROPBEAR_ECC)

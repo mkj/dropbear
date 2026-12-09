@@ -5,6 +5,8 @@
 #include "buffer.h"
 #include "signkey.h"
 
+#if DROPBEAR_ECDSA_DEP
+
 #if DROPBEAR_ECDSA
 
 /* p384 seems more widely used than p521, and should
@@ -19,18 +21,23 @@
 #error ECDSA cannot be enabled without enabling at least one size (256, 384, 521)
 #endif
 
+#endif /* DROPBEAR_ECDSA */
+
 ecc_key *gen_ecdsa_priv_key(unsigned int bit_size);
+#if DROPBEAR_ECDSA
 ecc_key *buf_get_ecdsa_pub_key(buffer* buf);
 ecc_key *buf_get_ecdsa_priv_key(buffer *buf);
 void buf_put_ecdsa_pub_key(buffer *buf, ecc_key *key);
 void buf_put_ecdsa_priv_key(buffer *buf, ecc_key *key);
 enum signkey_type ecdsa_signkey_type(const ecc_key * key);
-
+#endif
 void buf_put_ecdsa_sign(buffer *buf, const ecc_key *key, const buffer *data_buf);
 int buf_ecdsa_verify(buffer *buf, const ecc_key *key, const buffer *data_buf);
+#if DROPBEAR_ECDSA
 /* Returns 1 on success */
 int signkey_is_ecdsa(enum signkey_type type);
-
 #endif
+
+#endif /* DROPBEAR_ECDSA_DEP */
 
 #endif /* DROPBEAR_ECDSA_H_ */

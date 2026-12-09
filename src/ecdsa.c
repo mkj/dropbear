@@ -7,6 +7,8 @@
 #include "dbrandom.h"
 #include "bignum.h"
 
+#if DROPBEAR_ECDSA_DEP
+
 #if DROPBEAR_ECDSA
 
 int signkey_is_ecdsa(enum signkey_type type)
@@ -34,6 +36,8 @@ enum signkey_type ecdsa_signkey_type(const ecc_key * key) {
 #endif
 	return DROPBEAR_SIGNKEY_NONE;
 }
+
+#endif /* DROPBEAR_ECDSA */
 
 ecc_key *gen_ecdsa_priv_key(unsigned int bit_size) {
 	const ltc_ecc_set_type *dp = NULL; /* curve domain parameters */
@@ -75,6 +79,8 @@ ecc_key *gen_ecdsa_priv_key(unsigned int bit_size) {
 	}
 	return new_key;
 }
+
+#if DROPBEAR_ECDSA
 
 ecc_key *buf_get_ecdsa_pub_key(buffer* buf) {
 	unsigned char *key_ident = NULL, *identifier = NULL;
@@ -161,6 +167,8 @@ void buf_put_ecdsa_priv_key(buffer *buf, ecc_key *key) {
 	buf_put_ecdsa_pub_key(buf, key);
 	buf_putmpint(buf, key->k);
 }
+
+#endif /* DROPBEAR_ECDSA */
 
 void buf_put_ecdsa_sign(buffer *buf, const ecc_key *key, const buffer *data_buf) {
 	/* Based on libtomcrypt's ecc_sign_hash but without the asn1 */
@@ -443,4 +451,4 @@ out:
 
 
 
-#endif /* DROPBEAR_ECDSA */
+#endif /* DROPBEAR_ECDSA_DEP */
