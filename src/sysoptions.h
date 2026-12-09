@@ -258,28 +258,25 @@
 #define MAX_CHANNELS 1000 /* simple mem restriction, includes each tcp/x11
 							connection, so can't be _too_ small */
 
-#define MAX_STRING_LEN (MAX(MAX_CMD_LEN, 2400)) /* Sun SSH needs 2400 for algos,
-                                                   MAX_CMD_LEN is usually longer */
+#define SSH_STRING_LEN(payload_len) (4 + (payload_len))
+#define SSH_MPINT_MAX_LEN(mag_bytes) (4 + 1 + (mag_bytes))
+#define BASE64_ENC_LEN(raw_bytes) ((((raw_bytes) + 2) / 3) * 4)
+
+/* Sun SSH needs ~2400 bytes for KEX algo lists; covering all proposed names
+ * accommodates that as well as large keys and signatures. */
+#define MAX_KEX_ALGOLIST_LEN (MAX_PROPOSED_ALGO * (MAX_NAME_LEN + 1))
+#define MAX_STRING_LEN (MAX(MAX_CMD_LEN, MAX(MAX_KEX_ALGOLIST_LEN, \
+	MAX(MAX_PUBKEY_SIZE, MAX(MAX_PRIVKEY_SIZE, MAX_SIG_SIZE)))))
 
 /* Count of packets to enqueue deferring while a KEX is in progress.
  * We wouldn't expect to be anywhere near one-per-channel in normal
  * operation, this is an upper bound. */
 #define MAX_DEFER_REPLY_QUEUE MAX_CHANNELS
 
-/* Key type sizes are ordered large to small, all are
- determined empirically, and rounded up */
-#if DROPBEAR_RSA
-/* 4096 bit RSA key */
-#define MAX_PUBKEY_SIZE 600
-#define MAX_PRIVKEY_SIZE 1700
-#elif DROPBEAR_DSS
-#define MAX_PUBKEY_SIZE 500
-#define MAX_PRIVKEY_SIZE 500
-#else
-/* 521 bit ecdsa key */
-#define MAX_PUBKEY_SIZE 200
-#define MAX_PRIVKEY_SIZE 250
-#endif
+/*
+ * MAX_PUBKEY_SIZE, MAX_PRIVKEY_SIZE, MAX_OSSH_PRIVKEY_SIZE, and MAX_SIG_SIZE
+ * are computed in bounds.h (included right after sysoptions.h).
+ */
 
 /* For kex hash buffer, worst case size for Q_C || Q_S || K */
 #if DROPBEAR_MLKEM768
@@ -297,7 +294,7 @@
 
 /* The maximum size of the bignum portion of the kexhash buffer */
 /* K_S + Q_C + Q_S + K */
-#define KEXHASHBUF_MAX_INTS (MAX_PUBKEY_SIZE + MAX_KEX_PARTS)
+#define KEXHASHBUF_MAX_INTS (SSH_STRING_LEN(MAX_PUBKEY_SIZE) + MAX_KEX_PARTS)
 
 #define DROPBEAR_MAX_SOCKS 2 /* IPv4, IPv6 are all we'll get for now. Revisit
 								in a few years time.... */
@@ -451,8 +448,21 @@
 #define DROPBEAR_MULTI 0
 #endif
 
+/*
+ * Line-length limits for authorized_keys and known_hosts files, derived from
+ * base64(MAX_PUBKEY_SIZE) plus protocol-specific prefixes/comments.
+ * DROPBEAR_MAX_LINE_LENGTH adds MAX_CMD_LEN only to authorized_keys lines (which
+ * allow command="..." options); known_hosts does not support command="...".
+ */
+#define MAX_KEYFILE_COMMENT_LEN 1024
+#define MAX_KNOWNHOSTS_HOSTS_LEN (4 * (MAX_HOST_LEN + 1))
+#define MAX_AUTHKEYS_OPTIONS_LEN 2048
+#define MAX_KNOWNHOSTS_LINE (MAX_KNOWNHOSTS_HOSTS_LEN + 1 + MAX_NAME_LEN + 1 \
+	+ BASE64_ENC_LEN(MAX_PUBKEY_SIZE) + 1 + MAX_KEYFILE_COMMENT_LEN)
+#define MAX_AUTHKEYS_LINE (MAX_AUTHKEYS_OPTIONS_LEN + 1 + MAX_NAME_LEN + 1 \
+	+ BASE64_ENC_LEN(MAX_PUBKEY_SIZE) + 1 + MAX_KEYFILE_COMMENT_LEN)
 /* To avoid denial of service */
-#define DROPBEAR_MAX_LINE_LENGTH 10000
+#define DROPBEAR_MAX_LINE_LENGTH MAX(MAX_AUTHKEYS_LINE + MAX_CMD_LEN, MAX_KNOWNHOSTS_LINE)
 #define MAX_AUTHKEYS_LINE_COUNT 300
 
 #if !DROPBEAR_SVR_MULTIUSER && DROPBEAR_SVR_DROP_PRIVS
