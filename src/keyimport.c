@@ -558,11 +558,16 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 	 * encoded private key. We must now untangle the OpenSSH format.
 	 */
 	if (key->type == OSSH_PKEY) {
+		unsigned int check1, check2;
 		blobbuf = buf_new(key->keyblob_len);
 		buf_putbytes(blobbuf, key->keyblob, key->keyblob_len);
 		buf_setpos(blobbuf, 0);
 
 		/* limit length of public key blob */
+		if (blobbuf->len - blobbuf->pos < 4U) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
 		ulen = buf_getint(blobbuf);
 		if (ulen > blobbuf->len - blobbuf->pos) {
 			errmsg = "Error parsing OpenSSH key";
@@ -572,7 +577,8 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 
 		type = DROPBEAR_SIGNKEY_ANY;
 		if (buf_get_pub_key(blobbuf, retkey, &type)
-				!= DROPBEAR_SUCCESS) {
+				!= DROPBEAR_SUCCESS
+			|| blobbuf->pos != blobbuf->len) {
 			errmsg = "Error parsing OpenSSH key";
 			goto ossh_error;
 		}
@@ -580,13 +586,23 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 		/* restore full length */
 		buf_setlen(blobbuf, key->keyblob_len);
 
-		/* length of private key part. we can discard it */
-		buf_getint(blobbuf);
+		/* validate length and checkints of private key part */
+		if (blobbuf->len - blobbuf->pos < 4U) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
+		ulen = buf_getint(blobbuf);
+		if (ulen != blobbuf->len - blobbuf->pos || ulen < 8U) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
 
-		/* discard checkkey1 */
-		buf_getint(blobbuf);
-		/* discard checkkey2 */
-		buf_getint(blobbuf);
+		check1 = buf_getint(blobbuf);
+		check2 = buf_getint(blobbuf);
+		if (check1 != check2) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
 
 		errmsg = "Unsupported OpenSSH key type";
 		retkey->type = type;
