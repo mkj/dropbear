@@ -150,6 +150,16 @@ static void svr_ensure_hostkey(void) {
 			fn = ED25519_PRIV_FILENAME;
 			break;
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+		case DROPBEAR_SIGNKEY_MLDSA44_ED25519:
+			fn = MLDSA44_ED25519_PRIV_FILENAME;
+			break;
+#endif
+#if DROPBEAR_MLDSA87_P384
+		case DROPBEAR_SIGNKEY_MLDSA87_P384:
+			fn = MLDSA87_P384_PRIV_FILENAME;
+			break;
+#endif
 		default:
 			dropbear_assert(0);
 	}
@@ -171,7 +181,7 @@ static void svr_ensure_hostkey(void) {
 	if (ret == DROPBEAR_SUCCESS) {
 		char *fp = NULL;
 		unsigned int len;
-		buffer *key_buf = buf_new(MAX_PUBKEY_SIZE);
+		buffer *key_buf = buf_new(SSH_STRING_LEN(MAX_PUBKEY_SIZE));
 		buf_put_pub_key(key_buf, svr_opts.hostkey, type);
 		buf_setpos(key_buf, 4);
 		len = key_buf->len - key_buf->pos;

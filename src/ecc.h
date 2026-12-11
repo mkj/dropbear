@@ -26,9 +26,11 @@ struct dropbear_ecc_curve* curve_for_dp(const ltc_ecc_set_type *dp);
    and private keys */
 void buf_put_ecc_raw_pubkey_string(buffer *buf, ecc_key *key);
 ecc_key * buf_get_ecc_raw_pubkey(buffer *buf, const struct dropbear_ecc_curve *curve);
+ecc_key * buf_get_ecc_sig_pubkey(buffer *buf, const struct dropbear_ecc_curve *curve);
 int buf_get_ecc_privkey_string(buffer *buf, ecc_key *key);
 
 mp_int * dropbear_ecc_shared_secret(ecc_key *pub_key, const ecc_key *priv_key);
+int dropbear_ecc_validate_priv_key(const ecc_key *key);
 
 #endif
 

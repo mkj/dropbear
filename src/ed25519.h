@@ -28,10 +28,9 @@
 #include "includes.h"
 #include "buffer.h"
 #include "signkey.h"
+#include "curve25519.h"
 
-#if DROPBEAR_ED25519 
-
-#define CURVE25519_LEN 32
+#if DROPBEAR_ED25519_DEP
 
 typedef struct dropbear_ED25519_Key {
 
@@ -39,6 +38,10 @@ typedef struct dropbear_ED25519_Key {
 	unsigned char pub[CURVE25519_LEN];
 
 } dropbear_ed25519_key;
+
+#endif /* DROPBEAR_ED25519_DEP */
+
+#if DROPBEAR_ED25519
 
 void buf_put_ed25519_sign(buffer* buf, const dropbear_ed25519_key *key, const buffer *data_buf);
 #if DROPBEAR_SIGNKEY_VERIFY

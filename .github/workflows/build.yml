@@ -62,10 +62,12 @@ jobs:
             # enable all options
             nondefault: 1
             configure_flags: --enable-pam
-            # sntrup761.c is not c89 compliant
+            # sntrup761.c and libcrux are not c89 compliant
             localoptions: |
               #define DROPBEAR_SNTRUP761 0
               #define DROPBEAR_MLKEM768 0
+              #define DROPBEAR_MLDSA44_ED25519 0
+              #define DROPBEAR_MLDSA87_P384 0
 
           - name: macos latest
             os: macos-latest
@@ -210,9 +212,14 @@ jobs:
       - name: nondefault
         if: ${{ matrix.nondefault }}
         run: |
-          # Turn on anything that's off by default. Rough but seems sufficient
+          # Turn on anything that's off by default unless explicitly set in localoptions.h.
           # DROPBEAR_SVR_DROP_PRIVS skipped because it has a complicated definition.
-          grep ' 0$' src/default_options.h | grep -v DEBUG_TRACE | grep -v DROPBEAR_SVR_DROP_PRIVS | sed 's/0$/1/' >> localoptions.h
+          grep '^#define .* 0$' src/default_options.h | grep -v DEBUG_TRACE | grep -v DROPBEAR_SVR_DROP_PRIVS |
+            while read -r directive option value; do
+              if ! grep -q "^#define $option " localoptions.h; then
+                printf '#define %s 1\n' "$option" >> localoptions.h
+              fi
+            done
           # PAM clashes with password
           echo "#define DROPBEAR_SVR_PASSWORD_AUTH 0" >> localoptions.h
           # 1 second timeout is too short

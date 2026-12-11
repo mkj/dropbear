@@ -379,3 +379,40 @@ int buf_getmpint(buffer* buf, mp_int* mp) {
 	buf_incrpos(buf, len);
 	return DROPBEAR_SUCCESS;
 }
+
+/* Retrieve a non-negative mp_int with strict RFC 4251 section 5 validation:
+ * non-exiting bounds checks, caller-bounded byte length, canonical zero
+ * (len == 0 -> mp_zero), and no redundant leading zero bytes.
+ * Returns DROPBEAR_SUCCESS or DROPBEAR_FAILURE. */
+int buf_getmpint_strict(buffer* buf, mp_int* mp, unsigned int max_bytes) {
+	unsigned int len;
+	const unsigned char *bytes = NULL;
+
+	if (buf == NULL || mp == NULL || buf->pos > buf->len
+		|| buf->len - buf->pos < 4U) {
+		return DROPBEAR_FAILURE;
+	}
+
+	len = buf_getint(buf);
+	if (len == 0U) {
+		mp_zero(mp);
+		return DROPBEAR_SUCCESS;
+	}
+
+	if (len > max_bytes || len > buf->len - buf->pos) {
+		return DROPBEAR_FAILURE;
+	}
+
+	bytes = buf_getptr(buf, len);
+	if ((bytes[0] & 0x80U) != 0U
+		|| (bytes[0] == 0x00U && (len == 1U || (bytes[1] & 0x80U) == 0U))) {
+		return DROPBEAR_FAILURE;
+	}
+
+	if (mp_from_ubin(mp, bytes, len) != MP_OKAY) {
+		return DROPBEAR_FAILURE;
+	}
+
+	buf_incrpos(buf, len);
+	return DROPBEAR_SUCCESS;
+}

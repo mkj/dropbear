@@ -134,7 +134,7 @@ void fuzz_cli_setup(void) {
 
 static void load_fixed_client_key(void) {
 
-    buffer *b = buf_new(3000);
+    buffer *b = buf_new(MAX_PRIVKEY_SIZE);
     sign_key *key;
     enum signkey_type keytype;
 
@@ -152,7 +152,7 @@ static void load_fixed_client_key(void) {
 
 static void load_fixed_hostkeys(void) {
 
-    buffer *b = buf_new(3000);
+    buffer *b = buf_new(MAX_PRIVKEY_SIZE);
     enum signkey_type type;
 
     TRACE(("load fixed hostkeys"))
@@ -190,6 +190,26 @@ static void load_fixed_hostkeys(void) {
     if (buf_get_priv_key(b, svr_opts.hostkey, &type) == DROPBEAR_FAILURE) {
         dropbear_exit("failed fixed ed25519 hostkey");
     }
+
+#if DROPBEAR_MLDSA44_ED25519
+    buf_setlen(b, 0);
+    buf_putbytes(b, keymldsa44, keymldsa44_len);
+    buf_setpos(b, 0);
+    type = DROPBEAR_SIGNKEY_MLDSA44_ED25519;
+    if (buf_get_priv_key(b, svr_opts.hostkey, &type) == DROPBEAR_FAILURE) {
+        dropbear_exit("failed fixed mldsa44-ed25519 hostkey");
+    }
+#endif
+
+#if DROPBEAR_MLDSA87_P384
+    buf_setlen(b, 0);
+    buf_putbytes(b, keymldsa87, keymldsa87_len);
+    buf_setpos(b, 0);
+    type = DROPBEAR_SIGNKEY_MLDSA87_P384;
+    if (buf_get_priv_key(b, svr_opts.hostkey, &type) == DROPBEAR_FAILURE) {
+        dropbear_exit("failed fixed mldsa87-p384 hostkey");
+    }
+#endif
 
     buf_free(b);
 }

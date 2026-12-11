@@ -11,5 +11,9 @@ void buf_put_ed25519_priv_ossh(buffer *buf, const sign_key *akey);
 int buf_get_ed25519_priv_ossh(buffer *buf, sign_key *akey);
 void buf_put_ecdsa_priv_ossh(buffer *buf, const sign_key *akey);
 int buf_get_ecdsa_priv_ossh(buffer *buf, sign_key *akey);
+void buf_put_mldsa44_ed25519_priv_ossh(buffer *buf, const sign_key *akey);
+int buf_get_mldsa44_ed25519_priv_ossh(buffer *buf, sign_key *akey);
+void buf_put_mldsa87_p384_priv_ossh(buffer *buf, const sign_key *akey);
+int buf_get_mldsa87_p384_priv_ossh(buffer *buf, sign_key *akey);
 
 #endif /* DROPBEAR_SIGNKEY_OSSH_H_ */

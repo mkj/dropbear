@@ -4,6 +4,7 @@
 #include "debug.h"
 #include "dss.h"
 #include "ed25519.h"
+#include "compsig_mldsa44_ed25519.h"
 
 static void setup_fuzzer(void) {
 	fuzz_common_setup();
@@ -74,6 +75,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
 
 					}
 				}
+#if DROPBEAR_MLDSA44_ED25519
+				if (keytype == DROPBEAR_SIGNKEY_MLDSA44_ED25519 && key->mldsa44_ed25519_key) {
+					unsigned int i;
+					boguskey = 1;
+					for (i = 0; i < CURVE25519_LEN; i++) {
+						if (key->mldsa44_ed25519_key->ed25519.pub[i] != 0x00) {
+							boguskey = 0;
+							break;
+						}
+					}
+				}
+#endif
 
 				if (!boguskey) {
 					printf("Random key/signature managed to verify!\n");

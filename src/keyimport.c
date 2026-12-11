@@ -40,6 +40,8 @@
 #include "dss.h"
 #include "ed25519.h"
 #include "ecdsa.h"
+#include "compsig_mldsa44_ed25519.h"
+#include "compsig_mldsa87_p384.h"
 #include "signkey_ossh.h"
 
 static const unsigned char OSSH_PKEY_BLOB[] =
@@ -143,7 +145,7 @@ static sign_key *dropbear_read(const char* filename) {
 	if (buf_get_priv_key(buf, ret, &type) == DROPBEAR_FAILURE){
 		goto error;
 	}
-	buf_free(buf);
+	buf_burn_free(buf);
 
 	ret->type = type;
 
@@ -151,7 +153,7 @@ static sign_key *dropbear_read(const char* filename) {
 
 error:
 	if (buf) {
-		buf_free(buf);
+		buf_burn_free(buf);
 	}
 	if (ret) {
 		sign_key_free(ret);
@@ -169,7 +171,7 @@ static int dropbear_write(const char*filename, sign_key * key) {
 	buf_put_priv_key(buf, key, key->type);
 	buf_setpos(buf, 0);
 	ret = buf_writefile(buf, filename, 0);
-	buf_free(buf);
+	buf_burn_free(buf);
 	if (ret == DROPBEAR_SUCCESS) {
 		return 1;
 	}
@@ -558,11 +560,16 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 	 * encoded private key. We must now untangle the OpenSSH format.
 	 */
 	if (key->type == OSSH_PKEY) {
+		unsigned int check1, check2;
 		blobbuf = buf_new(key->keyblob_len);
 		buf_putbytes(blobbuf, key->keyblob, key->keyblob_len);
 		buf_setpos(blobbuf, 0);
 
 		/* limit length of public key blob */
+		if (blobbuf->len - blobbuf->pos < 4U) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
 		ulen = buf_getint(blobbuf);
 		if (ulen > blobbuf->len - blobbuf->pos) {
 			errmsg = "Error parsing OpenSSH key";
@@ -572,7 +579,8 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 
 		type = DROPBEAR_SIGNKEY_ANY;
 		if (buf_get_pub_key(blobbuf, retkey, &type)
-				!= DROPBEAR_SUCCESS) {
+				!= DROPBEAR_SUCCESS
+			|| blobbuf->pos != blobbuf->len) {
 			errmsg = "Error parsing OpenSSH key";
 			goto ossh_error;
 		}
@@ -580,13 +588,23 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 		/* restore full length */
 		buf_setlen(blobbuf, key->keyblob_len);
 
-		/* length of private key part. we can discard it */
-		buf_getint(blobbuf);
+		/* validate length and checkints of private key part */
+		if (blobbuf->len - blobbuf->pos < 4U) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
+		ulen = buf_getint(blobbuf);
+		if (ulen != blobbuf->len - blobbuf->pos || ulen < 8U) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
 
-		/* discard checkkey1 */
-		buf_getint(blobbuf);
-		/* discard checkkey2 */
-		buf_getint(blobbuf);
+		check1 = buf_getint(blobbuf);
+		check2 = buf_getint(blobbuf);
+		if (check1 != check2) {
+			errmsg = "Error parsing OpenSSH key";
+			goto ossh_error;
+		}
 
 		errmsg = "Unsupported OpenSSH key type";
 		retkey->type = type;
@@ -602,6 +620,18 @@ static sign_key *openssh_read(const char *filename, const char * UNUSED(passphra
 		if (type == DROPBEAR_SIGNKEY_ED25519) {
 			errmsg = "Error parsing OpenSSH ed25519 key";
 			ret = buf_get_ed25519_priv_ossh(blobbuf, retkey);
+		}
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+		if (type == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+			errmsg = "Error parsing OpenSSH mldsa44-ed25519 key";
+			ret = buf_get_mldsa44_ed25519_priv_ossh(blobbuf, retkey);
+		}
+#endif
+#if DROPBEAR_MLDSA87_P384
+		if (type == DROPBEAR_SIGNKEY_MLDSA87_P384) {
+			errmsg = "Error parsing OpenSSH mldsa87-p384 key";
+			ret = buf_get_mldsa87_p384_priv_ossh(blobbuf, retkey);
 		}
 #endif
 #if DROPBEAR_ECDSA
@@ -899,7 +929,7 @@ static int openssh_write(const char *filename, sign_key *key,
 		/*
 		 * Fetch the key blobs.
 		 */
-		keyblob = buf_new(3000);
+		keyblob = buf_new(DSS_MAX_PRIVKEY_BLOB_LEN);
 		buf_put_priv_key(keyblob, key, key->type);
 
 		buf_setpos(keyblob, 0);
@@ -987,13 +1017,18 @@ static int openssh_write(const char *filename, sign_key *key,
 #if DROPBEAR_ED25519
 		|| key->type == DROPBEAR_SIGNKEY_ED25519
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+		|| key->type == DROPBEAR_SIGNKEY_MLDSA44_ED25519
+#endif
+#if DROPBEAR_MLDSA87_P384
+		|| key->type == DROPBEAR_SIGNKEY_MLDSA87_P384
+#endif
 #if DROPBEAR_ECDSA
 		|| signkey_is_ecdsa(key->type)
 #endif
 		) {
-		buffer *buf = buf_new(3200);
-		keyblob = buf_new(3000);
-		extrablob = buf_new(3100);
+		buffer *buf = NULL;
+		keyblob = buf_new(MAX_OSSH_PRIVKEY_SIZE);
 
 		/* private key blob w/o header */
 #if DROPBEAR_RSA
@@ -1006,19 +1041,24 @@ static int openssh_write(const char *filename, sign_key *key,
 			buf_put_ed25519_priv_ossh(keyblob, key);
 		}
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+		if (key->type == DROPBEAR_SIGNKEY_MLDSA44_ED25519) {
+			buf_put_mldsa44_ed25519_priv_ossh(keyblob, key);
+		}
+#endif
+#if DROPBEAR_MLDSA87_P384
+		if (key->type == DROPBEAR_SIGNKEY_MLDSA87_P384) {
+			buf_put_mldsa87_p384_priv_ossh(keyblob, key);
+		}
+#endif
 #if DROPBEAR_ECDSA
 		if (signkey_is_ecdsa(key->type)) {
 			buf_put_ecdsa_priv_ossh(keyblob, key);
 		}
 #endif
 
-		/* header */
-		buf_putbytes(buf, OSSH_PKEY_BLOB, OSSH_PKEY_BLOBLEN);
-
-		/* public key */
-		buf_put_pub_key(buf, key, key->type);
-
-		/* private key */
+		/* checkints(8) + keyblob + empty comment string(4) + up to 8B cipher padding */
+		extrablob = buf_new(8 + keyblob->len + SSH_STRING_LEN(0) + 8);
 		buf_putint(extrablob, 0); /* checkint 1 */
 		buf_putint(extrablob, 0); /* checkint 2 */
 		/* raw openssh private key */
@@ -1031,6 +1071,14 @@ static int openssh_write(const char *filename, sign_key *key,
 			buf_putbyte(extrablob, i);
 		buf_setpos(extrablob, 0);
 		buf_putbytes(extrablob, "\0\0\0\0\0\0\0\0", 8);
+
+		buf = buf_new(OSSH_PKEY_BLOBLEN + SSH_STRING_LEN(MAX_PUBKEY_SIZE)
+			+ SSH_STRING_LEN(extrablob->len));
+		/* header */
+		buf_putbytes(buf, OSSH_PKEY_BLOB, OSSH_PKEY_BLOBLEN);
+		/* public key */
+		buf_put_pub_key(buf, key, key->type);
+		/* private key */
 		buf_putbufstring(buf, extrablob);
 
 		outlen = len = pos = buf->len;
@@ -1100,7 +1148,7 @@ static int openssh_write(const char *filename, sign_key *key,
 
 	error:
 	if (outblob) {
-		memset(outblob, 0, outlen);
+		m_burn(outblob, outlen);
 		m_free(outblob);
 	}
 	if (keyblob) {
