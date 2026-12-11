@@ -593,6 +593,9 @@ int dropbear_listen(const char* address, const char* port,
 	 * hence, use same port for all address families */
 	allocated_lport = 0;
 	nsock = 0;
+#ifdef SO_BINDTODEVICE
+	size_t interface_len = interface ? strlen(interface) : 0;
+#endif
 	for (res = res0; res != NULL && nsock < sockcount;
 			res = res->ai_next) {
 		if (allocated_lport > 0) {
@@ -619,7 +622,7 @@ int dropbear_listen(const char* address, const char* port,
 		setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (void*) &val, sizeof(val));
 
 #ifdef SO_BINDTODEVICE
-		if(interface && setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE, interface, strlen(interface)) < 0) {
+		if(interface && setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE, interface, interface_len) < 0) {
 			dropbear_log(LOG_WARNING, "Couldn't set SO_BINDTODEVICE");
 			TRACE(("Failed setsockopt with errno failure, %d %s", errno, strerror(errno)))
 		}
