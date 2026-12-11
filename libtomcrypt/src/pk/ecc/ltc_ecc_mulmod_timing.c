@@ -95,7 +95,8 @@ int ltc_ecc_mulmod(void *k, ecc_point *G, ecc_point *R, void *modulus, int map)
    mode   = 0;
    bitcnt = 1;
    buf    = 0;
-   digidx = mp_get_digit_count(modulus) - 1;
+   /* The order (size limit for k) is at most one bit larger than the modulus, by Hasse's theorem */
+   digidx = (mp_count_bits(modulus) + 1) / MP_DIGIT_BIT;
 
    /* perform ops */
    for (;;) {

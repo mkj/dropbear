@@ -16,6 +16,8 @@ Note >> for compatibility/configuration changes
   libtomcrypt require a patched/updated libtomcrypt system library.
   By default dropbear uses system libraries when available. Bundled
   libraries can be forced with "configure --enable-bundled-libtom"
+  The upstream fix is
+  https://github.com/libtom/libtomcrypt/commit/e019291702c064459ee8cbff57fab2098f7f518c
 
   Thanks to Lukas Gerlach for the report and advice.
   Tracked as CVE-2026-146431
