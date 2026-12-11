@@ -66,6 +66,7 @@ jobs:
             localoptions: |
               #define DROPBEAR_SNTRUP761 0
               #define DROPBEAR_MLKEM768 0
+              #define DROPBEAR_MLDSA44_ED25519 0
 
           - name: macos latest
             os: macos-latest

@@ -208,6 +208,9 @@ algo_type ssh_nocompress[] = {
 };
 
 algo_type sigalgs[] = {
+#if DROPBEAR_MLDSA44_ED25519
+	{"ssh-mldsa44-ed25519", DROPBEAR_SIGNATURE_MLDSA44_ED25519, NULL, 1, NULL},
+#endif
 #if DROPBEAR_ED25519
 	{"ssh-ed25519", DROPBEAR_SIGNATURE_ED25519, NULL, 1, NULL},
 #if DROPBEAR_SK_ED25519
