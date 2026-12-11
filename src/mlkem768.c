@@ -25,100 +25,96 @@
  */
 
 #include "includes.h"
-
-#include <sys/types.h>
-
-#include <stdio.h>
-#ifdef HAVE_STDINT_H
-#include <stdint.h>
-#endif
-#include <stdbool.h>
-#include <string.h>
-#include <signal.h>
-#ifdef HAVE_ENDIAN_H
-# include <endian.h>
-#endif
-
 #include "kex.h"
 
 #if DROPBEAR_MLKEM768
 
 #include "dbutil.h"
 #include "compat.h"
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-parameter"
-#include "libcrux_mlkem768_sha3.h"
-#pragma GCC diagnostic pop
-
 #include "mlkem768.h"
 #include "dbrandom.h"
+
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#endif
+
+#include "libcrux_mlkem768.h"
+
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+
+static_assert(sizeof(((Eurydice_arr_c7 *)0)->data) == 64U,
+	"mlkem768 keypair seed len");
+static_assert(sizeof(((Eurydice_arr_ec *)0)->data) == crypto_kem_mlkem768_BYTES
+	&& alignof(Eurydice_arr_ec) == 1U,
+	"mlkem768 shared secret / enc seed layout");
+static_assert(sizeof(((Eurydice_arr_5f *)0)->data) == crypto_kem_mlkem768_PUBLICKEYBYTES
+	&& alignof(Eurydice_arr_5f) == 1U,
+	"mlkem768 pk layout");
+static_assert(sizeof(((Eurydice_arr_7d *)0)->data) == crypto_kem_mlkem768_SECRETKEYBYTES
+	&& alignof(Eurydice_arr_7d) == 1U,
+	"mlkem768 sk layout");
+static_assert(sizeof(((Eurydice_arr_2b *)0)->data) == crypto_kem_mlkem768_CIPHERTEXTBYTES
+	&& alignof(Eurydice_arr_2b) == 1U,
+	"mlkem768 ct layout");
 
 int
 crypto_kem_mlkem768_keypair(unsigned char *pk, unsigned char *sk)
 {
-	unsigned char rnd[LIBCRUX_ML_KEM_KEY_PAIR_PRNG_LEN];
-	struct libcrux_mlkem768_keypair keypair;
+	Eurydice_arr_c7 rnd;
+	libcrux_ml_kem_mlkem768_MlKem768KeyPair keypair;
 
-	static_assert(sizeof(keypair.sk.value) == crypto_kem_mlkem768_SECRETKEYBYTES, "len");
-	static_assert(sizeof(keypair.pk.value) == crypto_kem_mlkem768_PUBLICKEYBYTES, "len");
-
-	genrandom(rnd, sizeof(rnd));
+	genrandom(rnd.data, sizeof(rnd.data));
 	keypair = libcrux_ml_kem_mlkem768_portable_generate_key_pair(rnd);
-	memcpy(pk, keypair.pk.value, crypto_kem_mlkem768_PUBLICKEYBYTES);
-	memcpy(sk, keypair.sk.value, crypto_kem_mlkem768_SECRETKEYBYTES);
-	m_burn(rnd, sizeof(rnd));
+	memcpy(pk, keypair.pk.data, crypto_kem_mlkem768_PUBLICKEYBYTES);
+	memcpy(sk, keypair.sk.data, crypto_kem_mlkem768_SECRETKEYBYTES);
+	m_burn(&rnd, sizeof(rnd));
 	m_burn(&keypair, sizeof(keypair));
 	return 0;
 }
 
 int
 crypto_kem_mlkem768_enc(unsigned char *c, unsigned char *k,
-const unsigned char *pk)
+	const unsigned char *pk)
 {
-	unsigned char rnd[LIBCRUX_ML_KEM_ENC_PRNG_LEN];
-	struct libcrux_mlkem768_enc_result enc;
-	struct libcrux_mlkem768_pk mlkem_pub;
+	Eurydice_arr_ec rnd;
+	tuple_f4 enc;
 
-	static_assert(sizeof(mlkem_pub.value) == crypto_kem_mlkem768_PUBLICKEYBYTES, "len");
-	static_assert(sizeof(enc.fst.value) == crypto_kem_mlkem768_CIPHERTEXTBYTES, "len");
-	static_assert(sizeof(enc.snd) == crypto_kem_mlkem768_BYTES, "len");
-
-	memcpy(mlkem_pub.value, pk, crypto_kem_mlkem768_PUBLICKEYBYTES);
 	/* Encapsulation key check (modulus check), FIPS 203 section 7.2.
 	 * draft-ietf-sshm-mlkem-hybrid-kex requires the server to perform it
 	 * and abort the key exchange before producing a ciphertext. */
-	if (!libcrux_ml_kem_mlkem768_portable_validate_public_key(&mlkem_pub)) {
+	if (!libcrux_ml_kem_mlkem768_portable_validate_public_key(
+			(const Eurydice_arr_5f *)pk)) {
 		return -1;
 	}
 	/* generate and encrypt KEM key with client key */
-	genrandom(rnd, sizeof(rnd));
-	enc = libcrux_ml_kem_mlkem768_portable_encapsulate(&mlkem_pub, rnd);
-	memcpy(c, enc.fst.value, sizeof(enc.fst.value));
-	memcpy(k, enc.snd, sizeof(enc.snd));
+	genrandom(rnd.data, sizeof(rnd.data));
+	enc = libcrux_ml_kem_mlkem768_portable_encapsulate(
+		(const Eurydice_arr_5f *)pk, rnd);
+	memcpy(c, enc.fst.data, sizeof(enc.fst.data));
+	memcpy(k, enc.snd.data, sizeof(enc.snd.data));
 
-	m_burn(rnd, sizeof(rnd));
+	m_burn(&rnd, sizeof(rnd));
 	m_burn(&enc, sizeof(enc));
 	return 0;
 }
 
 int
 crypto_kem_mlkem768_dec(unsigned char *k, const unsigned char *c,
-const unsigned char *sk)
+	const unsigned char *sk)
 {
-	struct libcrux_mlkem768_sk mlkem_priv;
-	struct libcrux_mlkem768_ciphertext mlkem_ciphertext;
+	Eurydice_arr_ec ss;
 
-	static_assert(sizeof(mlkem_priv.value) == crypto_kem_mlkem768_SECRETKEYBYTES, "len");
-	static_assert(sizeof(mlkem_ciphertext.value) == crypto_kem_mlkem768_CIPHERTEXTBYTES, "len");
+	ss = libcrux_ml_kem_mlkem768_portable_decapsulate(
+		(const Eurydice_arr_7d *)sk, (const Eurydice_arr_2b *)c);
+	memcpy(k, ss.data, sizeof(ss.data));
 
-	memcpy(mlkem_priv.value, sk, crypto_kem_mlkem768_SECRETKEYBYTES);
-	memcpy(mlkem_ciphertext.value, c, crypto_kem_mlkem768_CIPHERTEXTBYTES);
-	libcrux_ml_kem_mlkem768_portable_decapsulate(&mlkem_priv,
-	    &mlkem_ciphertext, k);
-	m_burn(&mlkem_priv, sizeof(mlkem_priv));
-	m_burn(&mlkem_ciphertext, sizeof(mlkem_ciphertext));
+	m_burn(&ss, sizeof(ss));
 	return 0;
 }
 
-#endif /* USE_MLKEM768 */
+#endif /* DROPBEAR_MLKEM768 */
