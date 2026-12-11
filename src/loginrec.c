@@ -1187,15 +1187,11 @@ wtmpx_get_entry(struct logininfo *li)
 static int
 syslogin_perform_login(struct logininfo *li)
 {
-	struct utmp *ut;
+	struct utmp ut;
 
-	if (! (ut = (struct utmp *)malloc(sizeof(*ut)))) {
-		dropbear_log(LOG_WARNING, "syslogin_perform_login: couldn't malloc()");
-		return 0;
-	}
-	construct_utmp(li, ut);
-	login(ut);
-	free(ut);
+	memset(&ut, 0, sizeof(ut));
+	construct_utmp(li, &ut);
+	login(&ut);
 
 	return 1;
 }
