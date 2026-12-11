@@ -1,5 +1,6 @@
 import subprocess
 import os
+import signal
 import pty
 import tempfile
 import logging
@@ -27,18 +28,54 @@ def dropbear(request):
 		]
 	print("subprocess args: ", args)
 
-	p = subprocess.Popen(args, stderr=subprocess.PIPE, text=True)
+	p = subprocess.Popen(args, stderr=subprocess.PIPE, text=True, start_new_session=True)
 	# Wait until it has started listening
+	ready = False
 	for l in p.stderr:
+		print(l.rstrip())
 		if "Not backgrounding" in l:
+			ready = True
 			break
 	# Check it's still running
-		assert p.poll() is None
+	if not ready or p.poll() is not None:
+		try:
+			os.killpg(p.pid, signal.SIGTERM)
+		except ProcessLookupError:
+			pass
+		p.stderr.close()
+		pytest.fail("dropbear failed to start")
+
+	lines = []
+	def drain_stderr():
+		for l in p.stderr:
+			lines.append(l.rstrip())
+	stderr_thread = threading.Thread(target=drain_stderr, daemon=True)
+	stderr_thread.start()
+
 	# Ready
 	yield p
-	p.terminate()
+	try:
+		os.killpg(p.pid, signal.SIGTERM)
+	except ProcessLookupError:
+		pass
+	try:
+		p.wait(timeout=10)
+	except subprocess.TimeoutExpired:
+		try:
+			os.killpg(p.pid, signal.SIGKILL)
+		except ProcessLookupError:
+			pass
+		p.wait(timeout=5)
+	stderr_thread.join(timeout=10)
+	if stderr_thread.is_alive():
+		try:
+			os.killpg(p.pid, signal.SIGKILL)
+		except ProcessLookupError:
+			pass
+		stderr_thread.join(timeout=5)
+	p.stderr.close()
+	assert not stderr_thread.is_alive()
 	print("Terminated dropbear. Flushing output:")
-	lines = [l.rstrip() for l in p.stderr]
 	for l in lines:
 		print(l)
 
@@ -84,6 +121,8 @@ class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 	# override TCPServer's default, avoids TIME_WAIT
 	allow_reuse_address = True
+	daemon_threads = True
+	block_on_close = False
 
 	""" Listens for a single incoming request, sends a response if given,
 	and returns the inbound data.
@@ -91,14 +130,16 @@ class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 	be sent as a response, until it receives a None item.
 	"""
 	def __init__(self, port, timeout, response=None):
-		super().__init__(('localhost', port), self.Handler)
-		self.port = 	port
+		super().__init__(('127.0.0.1', port), self.Handler)
+		self.port = self.server_address[1]
 		self.timeout = timeout
 		self.response = response
 		self.sink = None
+		self.accepted = threading.Event()
 
 	class Handler(socketserver.StreamRequestHandler):
 		def handle(self):
+			self.server.accepted.set()
 			if isinstance(self.server.response, queue.Queue):
 				while True:
 					i = self.server.response.get()
@@ -119,6 +160,7 @@ class HandleTcp(socketserver.ThreadingMixIn, socketserver.TCPServer):
 	def __exit__(self, *exc_stuff):
 		self.shutdown()
 		self.server_thread.join()
+		self.server_close()
 
 	def inbound(self):
 		""" Returns the data sent to the socket """

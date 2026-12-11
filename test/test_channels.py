@@ -86,8 +86,8 @@ def test_netcat(request, dropbear, size):
 
 	dat1 = os.urandom(size)
 	dat2 = os.urandom(size)
-	with HandleTcp(3344, 1, dat2) as tcp:
-		r = dbclient(request, "-B", "localhost:3344", input=dat1, capture_output=True)
+	with HandleTcp(0, 1, dat2) as tcp:
+		r = dbclient(request, "-B", f"127.0.0.1:{tcp.port}", input=dat1, capture_output=True)
 		r.check_returncode()
 		assert r.stdout == dat2
 		assert tcp.inbound() == dat1
@@ -105,33 +105,56 @@ def test_tcpflushout(request, dropbear, size, fwd_flag):
 	dat1 = os.urandom(size)
 	dat2 = os.urandom(size)
 	q = queue.Queue()
-	with HandleTcp(3344, timeout=1, response=q) as tcp:
+	with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+		s.bind(("127.0.0.1", 0))
+		fwd_port = s.getsockname()[1]
 
-		r = dbclient(request, f"-{fwd_flag}", "7788:localhost:3344", "sleep 0.1; echo -n done",
-			text=True, background=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-		# time to let the listener start
-		time.sleep(0.1)
-		# open a tcp connection
-		c = socket.create_connection(("localhost", 7788))
+	with HandleTcp(0, timeout=1, response=q) as tcp:
+		r = dbclient(request, "-o", "ExitOnForwardFailure=yes",
+			f"-{fwd_flag}", f"{fwd_port}:127.0.0.1:{tcp.port}",
+			"echo -n start; cat; echo -n done",
+			text=True, background=True,
+			stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+		c = None
+		try:
+			# wait for the listener and remote command to start
+			assert r.stdout.read(5) == "start"
+			# open a tcp connection and wait until the forwarded channel reaches HandleTcp
+			c = socket.create_connection(("127.0.0.1", fwd_port), timeout=10)
+			assert tcp.accepted.wait(timeout=10)
 
-		# wait for the shell to finish. sleep a bit longer in case it exits.
-		assert r.stdout.read(4) == "done"
-		time.sleep(0.1)
+			# let the remote command exit and wait for the session channel to close
+			r.stdin.close()
+			assert r.stdout.read(4) == "done"
+			for l in r.stderr:
+				if "Waiting for other channels to close..." in l:
+					break
+			else:
+				pytest.fail("dbclient did not wait for forwarded channel")
 
-		# now the shell has finished, we can write on the tcp socket
-		c.sendall(dat2)
-		c.shutdown(socket.SHUT_WR)
-		q.put(dat1)
+			# now the shell has finished, we can write on the tcp socket
+			c.sendall(dat2)
+			c.shutdown(socket.SHUT_WR)
+			q.put(dat1)
 
-		# return a tcp response
-		q.put(None)
-		# check hasn't exited
-		assert r.poll() == None
+			# return a tcp response
+			q.put(None)
+			# check hasn't exited
+			assert r.poll() is None
 
-		# read the response
-		assert readall_socket(c) == dat1
-		c.close()
-		assert tcp.inbound() == dat2
-		# check has exited, allow time for dbclient to exit
-		time.sleep(0.1)
-		assert r.poll() == 0
+			# read the response
+			assert readall_socket(c) == dat1
+			c.close()
+			c = None
+			assert tcp.inbound() == dat2
+			# check has exited
+			assert r.wait(timeout=10) == 0
+		finally:
+			if c is not None:
+				c.close()
+			if r.poll() is None:
+				r.kill()
+				r.wait()
+			r.stdin.close()
+			r.stdout.close()
+			r.stderr.close()
