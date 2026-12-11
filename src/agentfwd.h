@@ -35,10 +35,19 @@
 /* From OpenSSH authfd.h */
 #define SSH_AGENT_RSA_SHA2_256          0x02
 
-/* An agent reply can be reasonably large, as it can
- * contain a list of all public keys held by the agent.
- * 10000 is arbitrary */
-#define MAX_AGENT_REPLY  10000
+/*
+ * RFC 9987 Section 5 / 5.5 / 5.6 SSH agent response bounds (excluding the
+ * outer 4-byte message length prefix read before MAX_AGENT_REPLY check).
+ * RFC 9987 does not mandate key-count or comment limits; these are Dropbear's
+ * resource-protection bounds for SSH_AGENT_IDENTITIES_ANSWER and
+ * SSH_AGENT_SIGN_RESPONSE.
+ */
+#define MAX_AGENT_KEYS 16
+#define MAX_AGENT_COMMENT_LEN 256
+#define MAX_AGENT_IDENTITIES_LEN \
+	(1 + 4 + MAX_AGENT_KEYS * (SSH_STRING_LEN(MAX_PUBKEY_SIZE) + SSH_STRING_LEN(MAX_AGENT_COMMENT_LEN)))
+#define MAX_AGENT_SIGN_RESP_LEN (1 + SSH_STRING_LEN(MAX_SIG_SIZE))
+#define MAX_AGENT_REPLY MAX(MAX_AGENT_IDENTITIES_LEN, MAX_AGENT_SIGN_RESP_LEN)
 
 /* client functions */
 void cli_load_agent_keys(m_list * ret_list);

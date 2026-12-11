@@ -597,7 +597,7 @@ char * sign_key_fingerprint(const unsigned char* keyblob, unsigned int keybloble
 
 void buf_put_sign(buffer* buf, sign_key *key, enum signature_type sigtype, 
 	const buffer *data_buf) {
-	buffer *sigblob = buf_new(MAX_PUBKEY_SIZE);
+	buffer *sigblob = buf_new(MAX_SIG_SIZE);
 	enum signkey_type keytype = signkey_type_from_signature(sigtype);
 
 #if DEBUG_TRACE > DROPBEAR_VERBOSE_LEVEL

@@ -134,7 +134,7 @@ void fuzz_cli_setup(void) {
 
 static void load_fixed_client_key(void) {
 
-    buffer *b = buf_new(3000);
+    buffer *b = buf_new(MAX_PRIVKEY_SIZE);
     sign_key *key;
     enum signkey_type keytype;
 
@@ -152,7 +152,7 @@ static void load_fixed_client_key(void) {
 
 static void load_fixed_hostkeys(void) {
 
-    buffer *b = buf_new(3000);
+    buffer *b = buf_new(MAX_PRIVKEY_SIZE);
     enum signkey_type type;
 
     TRACE(("load fixed hostkeys"))

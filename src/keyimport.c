@@ -899,7 +899,7 @@ static int openssh_write(const char *filename, sign_key *key,
 		/*
 		 * Fetch the key blobs.
 		 */
-		keyblob = buf_new(3000);
+		keyblob = buf_new(DSS_MAX_PRIVKEY_BLOB_LEN);
 		buf_put_priv_key(keyblob, key, key->type);
 
 		buf_setpos(keyblob, 0);
@@ -991,9 +991,8 @@ static int openssh_write(const char *filename, sign_key *key,
 		|| signkey_is_ecdsa(key->type)
 #endif
 		) {
-		buffer *buf = buf_new(3200);
-		keyblob = buf_new(3000);
-		extrablob = buf_new(3100);
+		buffer *buf = NULL;
+		keyblob = buf_new(MAX_OSSH_PRIVKEY_SIZE);
 
 		/* private key blob w/o header */
 #if DROPBEAR_RSA
@@ -1012,13 +1011,8 @@ static int openssh_write(const char *filename, sign_key *key,
 		}
 #endif
 
-		/* header */
-		buf_putbytes(buf, OSSH_PKEY_BLOB, OSSH_PKEY_BLOBLEN);
-
-		/* public key */
-		buf_put_pub_key(buf, key, key->type);
-
-		/* private key */
+		/* checkints(8) + keyblob + empty comment string(4) + up to 8B cipher padding */
+		extrablob = buf_new(8 + keyblob->len + SSH_STRING_LEN(0) + 8);
 		buf_putint(extrablob, 0); /* checkint 1 */
 		buf_putint(extrablob, 0); /* checkint 2 */
 		/* raw openssh private key */
@@ -1031,6 +1025,14 @@ static int openssh_write(const char *filename, sign_key *key,
 			buf_putbyte(extrablob, i);
 		buf_setpos(extrablob, 0);
 		buf_putbytes(extrablob, "\0\0\0\0\0\0\0\0", 8);
+
+		buf = buf_new(OSSH_PKEY_BLOBLEN + SSH_STRING_LEN(MAX_PUBKEY_SIZE)
+			+ SSH_STRING_LEN(extrablob->len));
+		/* header */
+		buf_putbytes(buf, OSSH_PKEY_BLOB, OSSH_PKEY_BLOBLEN);
+		/* public key */
+		buf_put_pub_key(buf, key, key->type);
+		/* private key */
 		buf_putbufstring(buf, extrablob);
 
 		outlen = len = pos = buf->len;
