@@ -176,12 +176,11 @@ IMPORTANT: Some options will require "make clean" after changes */
  * See: ED25519_PRIV_FILENAME  */
 #define DROPBEAR_ED25519 1
 
-/* ML-DSA-44 is a post-quantum signature scheme. Since it is a hybrid
- * cryptosystem, enabling this will cause most of the Ed25519 code to be built
- * as well. I expect the effect on binary size will be comparable to ML-KEM-768
- * (see below, about 34kB). Disabled by default (work-in-progress).
+/* ML-DSA-44 is a post-quantum signature scheme. It adds  approximately 108kB to
+ * the binary size. It is used in combination with Ed25519, so it will cause
+ * most of the Ed25519 code to be built.
  * See: MLDSA44_ED25519_PRIV_FILENAME  */
-#define DROPBEAR_MLDSA44_ED25519 0
+#define DROPBEAR_MLDSA44_ED25519 1
 
 /* Allow U2F security keys for public key auth, with
  * sk-ecdsa-sha2-nistp256@openssh.com or sk-ssh-ed25519@openssh.com keys.
