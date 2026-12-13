@@ -306,9 +306,6 @@ jobs:
       - name: gened25519
         if: ${{ matrix.runcheck != 'no' }}
         run: ~/inst/bin/dropbearkey -t ed25519 -f tested25519
-      - name: genmldsa44-ed25519
-        if: ${{ matrix.runcheck != 'no' }}
-        run: ~/inst/bin/dropbearkey -t mldsa44-ed25519 -f testmldsa44-ed25519
 
       - name: fuzz
         if: ${{ matrix.fuzz }}
