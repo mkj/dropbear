@@ -26,12 +26,7 @@
 #if DROPBEAR_MLDSA
 
 #include "dbrandom.h"
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-parameter"
-#pragma GCC diagnostic ignored "-Wmacro-redefined"
 #include "libcrux_mldsa.h"
-#pragma GCC diagnostic pop
 
 /* For reference:
 
