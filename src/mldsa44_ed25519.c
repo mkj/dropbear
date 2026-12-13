@@ -42,7 +42,7 @@
 
 void hexdump(unsigned char s[], unsigned long s_len) {
 	for (unsigned long i = 0; i < s_len; i++) {
-		if (i % 16 == 0) printf("%04x: ", i);
+		if (i % 16 == 0) printf("%04lx: ", i);
 		printf("%02hhx ", s[i]);
 		if (i % 16 == 15) printf("\n");
 	}

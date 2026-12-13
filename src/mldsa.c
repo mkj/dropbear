@@ -26,7 +26,12 @@
 #if DROPBEAR_MLDSA
 
 #include "dbrandom.h"
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#pragma GCC diagnostic ignored "-Wmacro-redefined"
 #include "libcrux_mldsa.h"
+#pragma GCC diagnostic pop
 
 /* For reference:
 
@@ -55,20 +60,20 @@ static inline core_result_Result_53 libcrux_ml_dsa_ml_dsa_44_portable_sign_mut(
 
 void dropbear_mldsa44_make_key(unsigned char *pk, unsigned char *sk) {
 	Eurydice_arr_ec randomness;
-	genrandom(&(randomness.data), MLDSA44_PRIV_LEN);
+	genrandom(randomness.data, MLDSA44_PRIV_LEN);
 	libcrux_MLDSA44KeyPair libcrux_keypair = libcrux_mldsa44_generate_keypair(randomness);
-	memcpy(sk, &(randomness.data), MLDSA44_PRIV_LEN);
-	memcpy(pk, &(libcrux_keypair.verification_key.data), MLDSA44_PUB_LEN);
+	memcpy(sk, randomness.data, MLDSA44_PRIV_LEN);
+	memcpy(pk, libcrux_keypair.verification_key.data, MLDSA44_PUB_LEN);
 	m_burn(&randomness, sizeof(Eurydice_arr_ec));
 	m_burn(&libcrux_keypair, sizeof(libcrux_MLDSA44KeyPair));
 }
 
 void dropbear_mldsa44_make_key_from_seed(unsigned char *pk, unsigned char *sk, unsigned char seed[32]) {
 	Eurydice_arr_ec randomness;
-	memcpy(&(randomness.data), seed, 32);
+	memcpy(randomness.data, seed, 32);
 	libcrux_MLDSA44KeyPair libcrux_keypair = libcrux_mldsa44_generate_keypair(randomness);
-	memcpy(sk, &(randomness.data), MLDSA44_PRIV_LEN);
-	memcpy(pk, &(libcrux_keypair.verification_key.data), MLDSA44_PUB_LEN);
+	memcpy(sk, randomness.data, MLDSA44_PRIV_LEN);
+	memcpy(pk, libcrux_keypair.verification_key.data, MLDSA44_PUB_LEN);
 	m_burn(&randomness, sizeof(Eurydice_arr_ec));
 	m_burn(&libcrux_keypair, sizeof(libcrux_MLDSA44KeyPair));
 }
@@ -76,14 +81,14 @@ void dropbear_mldsa44_make_key_from_seed(unsigned char *pk, unsigned char *sk, u
 void dropbear_mldsa44_sign(const unsigned char *msg, unsigned long msg_len, unsigned char *signature, const unsigned char *sk, const unsigned char *ctx, unsigned long ctx_len) {
 	
 	Eurydice_arr_ec seed;
-	memcpy(&(seed.data), sk, MLDSA44_PRIV_LEN);
+	memcpy(seed.data, sk, MLDSA44_PRIV_LEN);
 	libcrux_MLDSA44KeyPair libcrux_keypair = libcrux_mldsa44_generate_keypair(seed);
 	
 	Eurydice_borrow_slice_u8 msg_slice = { .ptr = msg, .meta = msg_len };
 	Eurydice_borrow_slice_u8 ctx_slice = { .ptr = ctx, .meta = ctx_len };
 	
 	Eurydice_arr_ec randomness = { .data = {0} };
-	/*genrandom(&(randomness.data), sizeof(randomness.data));*/
+	/*genrandom(randomness.data, sizeof(randomness.data));*/
 	
 	core_result_Result_48 signResult = libcrux_ml_dsa_ml_dsa_44_portable_sign(&(libcrux_keypair.signing_key), msg_slice, ctx_slice, randomness);
 	
@@ -124,11 +129,11 @@ void dropbear_mldsa44_sign(const unsigned char *msg, unsigned long msg_len, unsi
 
 int dropbear_mldsa44_verify(const unsigned char *msg, unsigned long msg_len, unsigned char *sig, const unsigned char *pk, const unsigned char *ctx, unsigned long ctx_len) {
 	Eurydice_arr_02 pk_arr;
-	memcpy(&(pk_arr.data), pk, MLDSA44_PUB_LEN);
+	memcpy(pk_arr.data, pk, MLDSA44_PUB_LEN);
 	Eurydice_borrow_slice_u8 msg_slice = { .ptr = msg, .meta = msg_len };
 	Eurydice_borrow_slice_u8 ctx_slice = { .ptr = ctx, .meta = ctx_len };
 	Eurydice_arr_85 sig_arr;
-	memcpy(&(sig_arr.data), sig, MLDSA44_SIGNATURE_LEN);
+	memcpy(sig_arr.data, sig, MLDSA44_SIGNATURE_LEN);
 	core_result_Result_41 verify_result = libcrux_ml_dsa_ml_dsa_44_portable_verify(&pk_arr, msg_slice, ctx_slice, &sig_arr);
 	
 	return verify_result.tag == core_result_Ok ? DROPBEAR_SUCCESS : DROPBEAR_FAILURE;

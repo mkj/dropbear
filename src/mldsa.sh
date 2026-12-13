@@ -57,24 +57,11 @@ echo '#include "dbutil.h"'
 for i in $FILES; do
 	echo "/* from $i */"
 	# Changes to all files:
-	#  - remove all includes, we inline everything required.
+	#  - remove all non-system includes, we inline everything.
 	#  - cleanup whitespace
 	sed -e '/#include "/d' \
 	    -e 's/[	 ]*$//' \
-	    $i | \
-	case "$i" in
-	*/combined_extraction/c/eurydice_glue.h)
-		# Replace endian functions with versions that work.
-		# perl -0777 -pe 's/(static inline void core_num__u64_9__to_le_bytes.*\n)([^}]*\n)/\1  v = htole64(v);\n\2/' |
-		# perl -0777 -pe 's/(static inline uint64_t core_num__u64_9__from_le_bytes.*?)return v;/\1return le64toh(v);/s' |
-		# perl -0777 -pe 's/(static inline uint32_t core_num__u32_8__from_le_bytes.*?)return v;/\1return le32toh(v);/s'
-		cat
-		;;
-	# Default: pass through.
-	*)
-		cat
-		;;
-	esac
+	    $i | cat
 done
 
 echo
