@@ -72,8 +72,9 @@ jobs:
             os: macos-latest
             cc: clang
             # OS X says daemon() and utmp are deprecated.
+            # libcrux redefines endian-conversion macros.
             # OS X tests for undefined TARGET_OS_EMBEDDED in libc headers
-            extracflags: -Wno-deprecated-declarations -Wno-undef
+            extracflags: -Wno-deprecated-declarations -Wno-undef -Wno-macro-redefined
             runcheck: 'no'
             apt: 'no'
             # fails with:
