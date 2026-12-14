@@ -43,9 +43,9 @@ _COMMONOBJS=dbutil.o buffer.o dbhelpers.o \
 		queue.o \
 		atomicio.o compat.o fake-rfc2553.o \
 		ltc_prng.o ecc.o ecdsa.o sk-ecdsa.o crypto_desc.o \
-		curve25519.o ed25519.o sk-ed25519.o \
+		curve25519.o ed25519.o sk-ed25519.o mldsa.o mldsa44_ed25519.o \
 		dbmalloc.o dbctype.o \
-		gensignkey.o gendss.o genrsa.o gened25519.o
+		gensignkey.o gendss.o genrsa.o gened25519.o genmldsa44_ed25519.o
 COMMONOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_COMMONOBJS))
 
 _SVROBJS=svr-kex.o svr-auth.o sshpty.o \
@@ -71,6 +71,9 @@ CLISVROBJS = $(patsubst %,$(OBJ_DIR)/%,$(_CLISVROBJS))
 _KEYOBJS=dropbearkey.o
 KEYOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_KEYOBJS))
 
+_TESTMLDSAOBJS=testmldsa.o
+TESTMLDSAOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_TESTMLDSAOBJS))
+
 _CONVERTOBJS=dropbearconvert.o keyimport.o signkey_ossh.o
 CONVERTOBJS = $(patsubst %,$(OBJ_DIR)/%,$(_CONVERTOBJS))
 
@@ -85,6 +88,7 @@ ifeq (@DROPBEAR_FUZZ@, 1)
 	dropbearobjs=$(allobjs) $(OBJ_DIR)/svr-main.o
 	dbclientobjs=$(allobjs) $(OBJ_DIR)/cli-main.o
 	dropbearkeyobjs=$(allobjs) $(KEYOBJS)
+	testmldsaobjs=$(allobjs) $(TESTMLDSAOBJS)
 	dropbearconvertobjs=$(allobjs) $(CONVERTOBJS)
 	# CXX only set when fuzzing
 	CXX=@CXX@
@@ -93,6 +97,7 @@ else
 	dropbearobjs=$(COMMONOBJS) $(CLISVROBJS) $(SVROBJS)
 	dbclientobjs=$(COMMONOBJS) $(CLISVROBJS) $(CLIOBJS)
 	dropbearkeyobjs=$(COMMONOBJS) $(KEYOBJS)
+	testmldsaobjs=$(COMMONOBJS) $(TESTMLDSAOBJS)
 	dropbearconvertobjs=$(COMMONOBJS) $(CONVERTOBJS)
 	scpobjs=$(SCPOBJS)
 endif
@@ -211,6 +216,7 @@ dropbear: $(dropbearobjs)
 dbclient: $(dbclientobjs)
 dropbearkey: $(dropbearkeyobjs)
 dropbearconvert: $(dropbearconvertobjs)
+testmldsa: $(testmldsaobjs)
 
 dropbear: $(HEADERS) $(LIBTOM_DEPS) Makefile
 	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS) @CRYPTLIB@
@@ -219,6 +225,9 @@ dbclient: $(HEADERS) $(LIBTOM_DEPS) Makefile
 	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS)
 
 dropbearkey dropbearconvert: $(HEADERS) $(LIBTOM_DEPS) Makefile
+	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS)
+
+testmldsa: $(HEADERS) $(LIBTOM_DEPS) Makefile
 	$(CC) $(LDFLAGS) -o $@$(EXEEXT) $($@objs) $(LIBTOM_LIBS) $(LIBS)
 
 # scp doesn't use the libs so is special.
