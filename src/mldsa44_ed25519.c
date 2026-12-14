@@ -125,6 +125,7 @@ void buf_put_mldsa44_ed25519_pub_key(buffer* buf, const dropbear_mldsa44_ed25519
 	dropbear_assert(key != NULL);
 	
 	buf_putstring(buf, SSH_SIGNKEY_MLDSA44_ED25519, SSH_SIGNKEY_MLDSA44_ED25519_LEN);
+	buf_putint(buf, MLDSA44_ED25519_PUB_LEN);
 	buf_putbytes(buf, key->mldsa44_pk, MLDSA44_PUB_LEN);
 	buf_putbytes(buf, key->ed25519_pk, CURVE25519_LEN);
 	
