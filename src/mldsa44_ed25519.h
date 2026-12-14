@@ -29,19 +29,17 @@
 
 #if DROPBEAR_MLDSA44_ED25519
 
-#define MLDSA44_ED25519_PRIV_LEN (MLDSA44_PRIV_LEN + CURVE25519_LEN)
+#define MLDSA44_ED25519_PRIV_LEN (MLDSA44_SEED_LEN + CURVE25519_LEN)
 #define MLDSA44_ED25519_PUB_LEN (MLDSA44_PUB_LEN + CURVE25519_LEN)
 #define MLDSA44_ED25519_SIGNATURE_LEN (MLDSA44_SIGNATURE_LEN + CURVE25519_LEN * 2)
 
-#define _mldsa44_ed_privkey_ptr(k) (&(k->priv[MLDSA44_PRIV_LEN]))
-#define _mldsa44_ed_pubkey_ptr(k) (&(k->pub[MLDSA44_PUB_LEN]))
-#define _mldsa44_ed_signature_ptr(s) (&(s[MLDSA44_SIGNATURE_LEN]))
-
 typedef struct dropbear_MLDSA44_ED25519_Key {
-	
-	unsigned char priv[MLDSA44_ED25519_PRIV_LEN];
-	unsigned char pub[MLDSA44_ED25519_PUB_LEN];
-	
+
+	unsigned char mldsa44_seed[MLDSA44_SEED_LEN];
+	unsigned char ed25519_sk[CURVE25519_LEN];
+	unsigned char mldsa44_pk[MLDSA44_PUB_LEN];
+	unsigned char ed25519_pk[CURVE25519_LEN];
+
 } dropbear_mldsa44_ed25519_key;
 
 void buf_put_mldsa44_ed25519_sign(buffer* buf, const dropbear_mldsa44_ed25519_key *key, const buffer *data_buf);

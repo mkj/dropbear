@@ -27,17 +27,13 @@
 
 #if DROPBEAR_MLDSA
 
-#define MLDSA44_PRIV_LEN 32
+#define MLDSA44_SEED_LEN 32
 #define MLDSA44_PUB_LEN 1312
 #define MLDSA44_SIGNATURE_LEN 2420
 
-void dropbear_mldsa44_make_key(unsigned char *pk, unsigned char *sk);
-void dropbear_mldsa44_sign(const unsigned char *m, unsigned long mlen, unsigned char *s, const unsigned char *sk, const unsigned char *ctx, unsigned long ctx_len);
-int dropbear_mldsa44_verify(const unsigned char *m, unsigned long mlen, unsigned char *s, const unsigned char *pk, const unsigned char *ctx, unsigned long ctx_len);
-
-/* for testing */
-void dropbear_mldsa44_make_key_from_seed(unsigned char *pk, unsigned char *sk, unsigned char seed[32]);
+void dropbear_mldsa44_make_key(unsigned char pk[MLDSA44_PUB_LEN], unsigned char sk[MLDSA44_SEED_LEN]);
+void dropbear_mldsa44_sign(const unsigned char *m, unsigned long mlen, unsigned char s[MLDSA44_SIGNATURE_LEN], const unsigned char sk[MLDSA44_SEED_LEN], const unsigned char *ctx, unsigned long ctx_len);
+int dropbear_mldsa44_verify(const unsigned char *m, unsigned long mlen, unsigned char s[MLDSA44_SIGNATURE_LEN], const unsigned char pk[MLDSA44_PUB_LEN], const unsigned char *ctx, unsigned long ctx_len);
 
 #endif /* DROPBEAR_MLDSA */
-
 #endif /* DROPBEAR_MLDSA_H_ */

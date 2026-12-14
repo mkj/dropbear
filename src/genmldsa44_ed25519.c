@@ -37,8 +37,8 @@ dropbear_mldsa44_ed25519_key * gen_mldsa44_ed25519_priv_key(unsigned int size) {
 	}
 	
 	key = m_malloc(sizeof(*key));
-	dropbear_mldsa44_make_key(key->pub, key->priv);
-	dropbear_ed25519_make_key(_mldsa44_ed_pubkey_ptr(key), _mldsa44_ed_privkey_ptr(key));
+	dropbear_mldsa44_make_key(key->mldsa44_pk, key->mldsa44_seed);
+	dropbear_ed25519_make_key(key->ed25519_pk, key->ed25519_sk);
 	return key;
 }
 

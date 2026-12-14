@@ -32,22 +32,14 @@
 
 #define M_PREFIX "CompositeAlgorithmSignatures2025"
 #define M_PREFIX_LEN (sizeof(M_PREFIX)-1)
+
 #define M_LABEL  "COMPSIG-MLDSA44-Ed25519-SHA512"
 #define M_LABEL_LEN (sizeof(M_LABEL)-1)
 
 #define M_MAGIC  (M_PREFIX M_LABEL "\0")
 #define M_MAGIC_LEN (sizeof(M_MAGIC)-1)
 
-#define M_LEN (M_MAGIC_LEN + 64)
-
-void hexdump(unsigned char s[], unsigned long s_len) {
-	for (unsigned long i = 0; i < s_len; i++) {
-		if (i % 16 == 0) printf("%04lx: ", i);
-		printf("%02hhx ", s[i]);
-		if (i % 16 == 15) printf("\n");
-	}
-	printf("\n");
-}
+#define M_LEN (M_MAGIC_LEN + 64) /* M_MAGIC + SHA512(message) */
 
 int buf_get_mldsa44_ed25519_pub_key(buffer *buf, dropbear_mldsa44_ed25519_key *key, enum signkey_type expect_keytype) {
 
@@ -73,9 +65,12 @@ int buf_get_mldsa44_ed25519_pub_key(buffer *buf, dropbear_mldsa44_ed25519_key *k
 		return DROPBEAR_FAILURE;
 	}
 
-	m_burn(key->priv, MLDSA44_ED25519_PRIV_LEN);
-	memcpy(key->pub, buf_getptr(buf, MLDSA44_ED25519_PUB_LEN), MLDSA44_ED25519_PUB_LEN);
-	buf_incrpos(buf, MLDSA44_ED25519_PUB_LEN);
+	m_burn(key->mldsa44_seed, MLDSA44_SEED_LEN);
+	m_burn(key->ed25519_sk, CURVE25519_LEN);
+	memcpy(key->mldsa44_pk, buf_getptr(buf, MLDSA44_PUB_LEN), MLDSA44_PUB_LEN);
+	buf_incrpos(buf, MLDSA44_PUB_LEN);
+	memcpy(key->ed25519_pk, buf_getptr(buf, CURVE25519_LEN), CURVE25519_LEN);
+	buf_incrpos(buf, CURVE25519_LEN);
 
 	TRACE(("leave buf_get_mldsa44_ed25519_pub_key: success"))
 	return DROPBEAR_SUCCESS;
@@ -96,10 +91,14 @@ int buf_get_mldsa44_ed25519_priv_key(buffer* buf, dropbear_mldsa44_ed25519_key *
 		return DROPBEAR_FAILURE;
 	}
 
-	memcpy(key->priv, buf_getptr(buf, MLDSA44_ED25519_PRIV_LEN), MLDSA44_ED25519_PRIV_LEN);
-	buf_incrpos(buf, MLDSA44_ED25519_PRIV_LEN);
-	memcpy(key->pub, buf_getptr(buf, MLDSA44_ED25519_PUB_LEN), MLDSA44_ED25519_PUB_LEN);
-	buf_incrpos(buf, MLDSA44_ED25519_PUB_LEN);
+	memcpy(key->mldsa44_seed, buf_getptr(buf, MLDSA44_SEED_LEN), MLDSA44_SEED_LEN);
+	buf_incrpos(buf, MLDSA44_SEED_LEN);
+	memcpy(key->ed25519_sk, buf_getptr(buf, CURVE25519_LEN), CURVE25519_LEN);
+	buf_incrpos(buf, CURVE25519_LEN);
+	memcpy(key->mldsa44_pk, buf_getptr(buf, MLDSA44_PUB_LEN), MLDSA44_PUB_LEN);
+	buf_incrpos(buf, MLDSA44_PUB_LEN);
+	memcpy(key->ed25519_pk, buf_getptr(buf, CURVE25519_LEN), CURVE25519_LEN);
+	buf_incrpos(buf, CURVE25519_LEN);
 
 	TRACE(("leave buf_get_mldsa44_ed25519_priv_key: success"))
 	return DROPBEAR_SUCCESS;
@@ -113,7 +112,8 @@ void mldsa44_ed25519_key_free(dropbear_mldsa44_ed25519_key *key) {
 		TRACE2(("leave mldsa44_ed25519_key_free: key == NULL"))
 		return;
 	}
-	m_burn(key->priv, MLDSA44_ED25519_PRIV_LEN);
+	m_burn(key->mldsa44_seed, MLDSA44_SEED_LEN);
+	m_burn(key->ed25519_sk, CURVE25519_LEN);
 	m_free(key);
 	
 	TRACE2(("leave mldsa44_ed25519_key_free"))
@@ -125,7 +125,8 @@ void buf_put_mldsa44_ed25519_pub_key(buffer* buf, const dropbear_mldsa44_ed25519
 	dropbear_assert(key != NULL);
 	
 	buf_putstring(buf, SSH_SIGNKEY_MLDSA44_ED25519, SSH_SIGNKEY_MLDSA44_ED25519_LEN);
-	buf_putstring(buf, key->pub, MLDSA44_ED25519_PUB_LEN);
+	buf_putbytes(buf, key->mldsa44_pk, MLDSA44_PUB_LEN);
+	buf_putbytes(buf, key->ed25519_pk, CURVE25519_LEN);
 	
 	TRACE(("leave buf_put_mldsa44_ed25519_pub_key"))
 }
@@ -137,8 +138,10 @@ void buf_put_mldsa44_ed25519_priv_key(buffer* buf, const dropbear_mldsa44_ed2551
 
 	buf_putstring(buf, SSH_SIGNKEY_MLDSA44_ED25519, SSH_SIGNKEY_MLDSA44_ED25519_LEN);
 	buf_putint(buf, MLDSA44_ED25519_PRIV_LEN + MLDSA44_ED25519_PUB_LEN);
-	buf_putbytes(buf, key->priv, MLDSA44_ED25519_PRIV_LEN);
-	buf_putbytes(buf, key->pub, MLDSA44_ED25519_PUB_LEN);
+	buf_putbytes(buf, key->mldsa44_seed, MLDSA44_SEED_LEN);
+	buf_putbytes(buf, key->ed25519_sk, CURVE25519_LEN);
+	buf_putbytes(buf, key->mldsa44_pk, MLDSA44_PUB_LEN);
+	buf_putbytes(buf, key->ed25519_pk, CURVE25519_LEN);
 
 	TRACE(("leave buf_put_mldsa44_ed25519_priv_key"))
 }
@@ -155,7 +158,8 @@ void dropbear_mldsa44_ed25519_mprime(unsigned char m[], unsigned long m_len, uns
 
 void buf_put_mldsa44_ed25519_sign(buffer* buf, const dropbear_mldsa44_ed25519_key *key, const buffer *data_buf) {
 	
-	unsigned char s[MLDSA44_ED25519_SIGNATURE_LEN] = {0};
+	unsigned char mldsa44_sig[MLDSA44_SIGNATURE_LEN] = {0};
+	unsigned char ed25519_sig[CURVE25519_LEN * 2] = {0};
 	unsigned long ed25519_slen = 64;
 	
 	TRACE(("enter buf_put_mldsa44_ed25519_sign"))
@@ -163,18 +167,13 @@ void buf_put_mldsa44_ed25519_sign(buffer* buf, const dropbear_mldsa44_ed25519_ke
 	
 	unsigned char m_prime[M_LEN] = {0};
 	dropbear_mldsa44_ed25519_mprime(data_buf->data, data_buf->len, m_prime);
-	printf("Signing M':\n");
-	hexdump(m_prime, M_LEN);
 	
-	dropbear_mldsa44_sign(m_prime, M_LEN, s, key->priv, M_LABEL, M_LABEL_LEN);
-	dropbear_ed25519_sign(m_prime, M_LEN, _mldsa44_ed_signature_ptr(s), &ed25519_slen, _mldsa44_ed_privkey_ptr(key), _mldsa44_ed_pubkey_ptr(key));
-	printf("Ed25519 signature:\n");
-	hexdump(_mldsa44_ed_signature_ptr(s), ed25519_slen);
-	printf("%s\n",SSH_SIGNKEY_MLDSA44_ED25519);
+	dropbear_mldsa44_sign(m_prime, M_LEN, mldsa44_sig, key->mldsa44_seed, M_LABEL, M_LABEL_LEN);
+	dropbear_ed25519_sign(m_prime, M_LEN, ed25519_sig, &ed25519_slen, key->ed25519_sk, key->ed25519_pk);
 	buf_putstring(buf, SSH_SIGNKEY_MLDSA44_ED25519, SSH_SIGNKEY_MLDSA44_ED25519_LEN);
-	printf("Composite signature:\n");
-	hexdump(s, sizeof(s));
-	buf_putstring(buf, s, sizeof(s));
+	buf_putint(buf, MLDSA44_ED25519_SIGNATURE_LEN);
+	buf_putbytes(buf, mldsa44_sig, sizeof(mldsa44_sig));
+	buf_putbytes(buf, ed25519_sig, sizeof(ed25519_sig));
 	
 	TRACE(("leave buf_put_mldsa44_ed25519_sign"))
 }
@@ -186,7 +185,8 @@ int buf_mldsa44_ed25519_verify(buffer * buf, const dropbear_mldsa44_ed25519_key 
 	int ed25519_ret = DROPBEAR_FAILURE;
 	int ret = DROPBEAR_FAILURE;
 	
-	unsigned char *s;
+	unsigned char *mldsa44_sig;
+	unsigned char *ed25519_sig;
 	unsigned long slen;
 
 	TRACE(("enter buf_mldsa44_ed25519_verify"))
@@ -194,23 +194,18 @@ int buf_mldsa44_ed25519_verify(buffer * buf, const dropbear_mldsa44_ed25519_key 
 	
 	unsigned char m_prime[M_LEN] = {0};
 	dropbear_mldsa44_ed25519_mprime(data_buf->data, data_buf->len, m_prime);
-	
-	TRACE(("Verifying M':"))
-	hexdump(m_prime, sizeof(m_prime));
 
 	slen = buf_getint(buf);
 	if (slen != MLDSA44_ED25519_SIGNATURE_LEN || buf->len - buf->pos < slen) {
 		TRACE(("leave buf_mldsa44_ed25519_verify: bad size"))
 		goto out;
 	}
-	s = buf_getptr(buf, slen);
-	TRACE(("Against signature:"))
-	hexdump(s,slen);
-
-	mldsa_ret = dropbear_mldsa44_verify(m_prime, M_LEN, s, key->pub, M_LABEL, M_LABEL_LEN);
+	mldsa44_sig = buf_getptr(buf, slen);
+	ed25519_sig = mldsa44_sig + MLDSA44_SIGNATURE_LEN;
+	mldsa_ret = dropbear_mldsa44_verify(m_prime, M_LEN, mldsa44_sig, key->mldsa44_pk, M_LABEL, M_LABEL_LEN);
 	TRACE(("mldsa44 verify return: %d",mldsa_ret))
 	ed25519_ret = dropbear_ed25519_verify(m_prime, M_LEN,
-				    _mldsa44_ed_signature_ptr(s), 64, _mldsa44_ed_pubkey_ptr(key));
+				    ed25519_sig, 64, key->ed25519_pk);
 	TRACE(("ed25519 verify return: %d",ed25519_ret))
 	if (mldsa_ret == DROPBEAR_SUCCESS && ed25519_ret == DROPBEAR_SUCCESS) {
 		/* signature is valid */
