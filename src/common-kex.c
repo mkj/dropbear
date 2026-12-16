@@ -497,6 +497,10 @@ void recv_msg_kexinit() {
 
 	TRACE(("<- KEXINIT"))
 	TRACE(("enter recv_msg_kexinit"))
+
+	if (IS_DROPBEAR_SERVER && ses.kexstate.donefirstkex && !ses.authstate.authdone) {
+		dropbear_exit("Unexpected KEXINIT before auth");
+	}
 	
 	if (!ses.kexstate.sentkexinit) {
 		/* we need to send a kex packet */
