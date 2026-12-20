@@ -27,7 +27,7 @@ IMPORTANT: Some options will require "make clean" after changes */
 #define RSA_PRIV_FILENAME "/etc/dropbear/dropbear_rsa_host_key"
 #define ECDSA_PRIV_FILENAME "/etc/dropbear/dropbear_ecdsa_host_key"
 #define ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_ed25519_host_key"
-#define MLDSA44_ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_mldsa44_ed25519_host_key"
+#define MLDSA44_ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_mldsa44-ed25519_host_key"
 
 /* Set NON_INETD_MODE if you require daemon functionality (ie Dropbear listens
  * on chosen ports and keeps accepting connections. This is the default.
