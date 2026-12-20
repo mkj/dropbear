@@ -27,6 +27,7 @@ IMPORTANT: Some options will require "make clean" after changes */
 #define RSA_PRIV_FILENAME "/etc/dropbear/dropbear_rsa_host_key"
 #define ECDSA_PRIV_FILENAME "/etc/dropbear/dropbear_ecdsa_host_key"
 #define ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_ed25519_host_key"
+#define MLDSA44_ED25519_PRIV_FILENAME "/etc/dropbear/dropbear_mldsa44-ed25519_host_key"
 
 /* Set NON_INETD_MODE if you require daemon functionality (ie Dropbear listens
  * on chosen ports and keeps accepting connections. This is the default.
@@ -174,6 +175,12 @@ IMPORTANT: Some options will require "make clean" after changes */
  * binary size - around 7,5kB on x86-64.
  * See: ED25519_PRIV_FILENAME  */
 #define DROPBEAR_ED25519 1
+
+/* ML-DSA-44 is a post-quantum signature scheme. It adds  approximately 108kB to
+ * the binary size. It is used in combination with Ed25519, so it will cause
+ * most of the Ed25519 code to be built.
+ * See: MLDSA44_ED25519_PRIV_FILENAME  */
+#define DROPBEAR_MLDSA44_ED25519 1
 
 /* Allow U2F security keys for public key auth, with
  * sk-ecdsa-sha2-nistp256@openssh.com or sk-ssh-ed25519@openssh.com keys.

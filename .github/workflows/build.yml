@@ -66,13 +66,15 @@ jobs:
             localoptions: |
               #define DROPBEAR_SNTRUP761 0
               #define DROPBEAR_MLKEM768 0
+              #define DROPBEAR_MLDSA44_ED25519 0
 
           - name: macos latest
             os: macos-latest
             cc: clang
             # OS X says daemon() and utmp are deprecated.
+            # libcrux redefines endian-conversion macros.
             # OS X tests for undefined TARGET_OS_EMBEDDED in libc headers
-            extracflags: -Wno-deprecated-declarations -Wno-undef
+            extracflags: -Wno-deprecated-declarations -Wno-undef -Wno-macro-redefined
             runcheck: 'no'
             apt: 'no'
             # fails with:
@@ -144,7 +146,7 @@ jobs:
               #define DROPBEAR_SHA2_512_HMAC 1
               #define DROPBEAR_CLI_PUBKEY_AUTH 0
 
-          - name: pq, no plain x25519
+          - name: pq kex, no plain x25519
             localoptions: |
               #define DROPBEAR_CURVE25519 0
 

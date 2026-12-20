@@ -47,6 +47,10 @@
  * string	"ssh-ed25519"
  * string	k (32 bytes) + A (32 bytes)
  *
+ * MLDSA44-Ed25519:
+ * string "ssh-mldsa44-ed25519"
+ * string mldsa44 seed (32 bytes) + ed25519 priv (32 bytes) + mldsa44 pub (1312 bytes) + ed25519 pub (32 bytes)
+ *
  */
 #include "includes.h"
 #include "signkey.h"
@@ -56,6 +60,7 @@
 #include "genrsa.h"
 #include "gendss.h"
 #include "gened25519.h"
+#include "genmldsa44_ed25519.h"
 #include "ecdsa.h"
 #include "crypto_desc.h"
 #include "dbrandom.h"
@@ -72,6 +77,8 @@
 #define DEFAULT_KEY_TYPE_NAME "ecdsa"
 #elif DROPBEAR_DSS
 #define DEFAULT_KEY_TYPE_NAME "dss"
+#elif DROPBEAR_MLDSA44_ED25519
+#define DEFAULT_KEY_TYPE_NAME "mldsa44-ed25519"
 #endif
 
 static void printhelp(char * progname);
@@ -100,6 +107,9 @@ static void printhelp(char * progname) {
 #if DROPBEAR_ED25519
 					"		ed25519\n"
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+					"		mldsa44-ed25519\n"
+#endif
 					"-f filename    Use filename for the secret key.\n"
 					"               ~/.ssh/id_dropbear is recommended for client keys.\n"
 					"-s bits	Key size in bits, should be a multiple of 8 (optional)\n"
@@ -122,6 +132,9 @@ static void printhelp(char * progname) {
 #if DROPBEAR_ED25519
 					"           Ed25519 has a fixed size of 256 bits\n"
 #endif
+#if DROPBEAR_MLDSA44_ED25519
+					"           MLDSA44-Ed25519 has a fixed size of 512 bits\n"
+#endif
 					"-y		Just print the publickey and fingerprint for the\n		private key in <filename>.\n"
 					"-C		Specify the key comment (email).\n"
 #if DEBUG_TRACE
@@ -138,6 +151,14 @@ static void check_signkey_bits(enum signkey_type type, int bits)
 		case DROPBEAR_SIGNKEY_ED25519:
 			if (bits != 256) {
 				dropbear_exit("Ed25519 keys have a fixed size of 256 bits\n");
+				exit(EXIT_FAILURE);
+			}
+			break;
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+		case DROPBEAR_SIGNKEY_MLDSA44_ED25519:
+			if (bits != 512) {
+				dropbear_exit("MLDSA44-Ed25519 keys have a fixed size of 512 bits\n");
 				exit(EXIT_FAILURE);
 			}
 			break;
@@ -271,6 +292,12 @@ int main(int argc, char ** argv) {
 	if (strcmp(typetext, "ed25519") == 0)
 	{
 		keytype = DROPBEAR_SIGNKEY_ED25519;
+	}
+#endif
+#if DROPBEAR_MLDSA44_ED25519
+	if (strcmp(typetext, "mldsa44-ed25519") == 0)
+	{
+		keytype = DROPBEAR_SIGNKEY_MLDSA44_ED25519;
 	}
 #endif
 
