@@ -15,6 +15,7 @@
 /dropbearconvert
 /dropbearkey
 /dropbearmulti
+/dropbearverify
 /fuzzcorpus
 /fuzzer-*
 /fuzzer-*.options

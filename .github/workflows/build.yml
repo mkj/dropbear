@@ -23,7 +23,7 @@ jobs:
         include:
           - name: plain linux
             upload_sizes: 1
-            make_target: all scp SCPPROGRESS=1
+            make_target: all scp dropbearverify SCPPROGRESS=1
 
           - name: multi binary
             multi: 1

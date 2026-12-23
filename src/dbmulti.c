@@ -51,6 +51,11 @@ static int runprog(const char *multipath,
 			return dropbearconvert_main(argc, argv);
 		}
 #endif
+#ifdef DBMULTI_dropbearverify
+		if (strcmp(progname, "dropbearverify") == 0) {
+			return dropbearverify_main(argc, argv);
+		}
+#endif
 #ifdef DBMULTI_scp
 		if (strcmp(progname, "scp") == 0) {
 			return scp_main(argc, argv);
@@ -93,6 +98,9 @@ int main(int argc, char ** argv) {
 #endif
 #ifdef DBMULTI_dropbearconvert
 			"'dropbearconvert' - the key converter\n"
+#endif
+#ifdef DBMULTI_dropbearverify
+			"'dropbearverify' - the file signature verifier\n"
 #endif
 #ifdef DBMULTI_scp
 			"'scp' - secure copy\n"
