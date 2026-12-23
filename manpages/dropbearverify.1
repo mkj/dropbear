@@ -1,0 +1,58 @@
+.Dd December 24, 2026
+.Dt DROPBEARVERIFY 1
+.Os
+.Sh NAME
+.Nm dropbearverify
+.Nd verify a detached SSH signature of a file
+.Sh SYNOPSIS
+.Nm
+.Fl n Ar namespace
+.Ar file
+.Ar signature
+.Ar trusted_keys
+.Sh DESCRIPTION
+.Nm
+checks that
+.Ar file ,
+such as a firmware image, was signed by one of the keys in
+.Ar trusted_keys .
+Signatures are made with
+.Nm ssh-keygen
+.Fl Y Cm sign ,
+which can also use keys held in an SSH agent.
+.Pp
+ECDSA, Ed25519, and security key (sk) signatures are supported, depending on the
+options Dropbear was built with. Security key signatures must have been made
+with a touch. RSA signatures are not supported.
+.Sh ARGUMENTS
+.Bl -tag -width Ds
+.It Fl n Ar namespace
+The purpose of the signature. It must be the same as the
+.Fl n
+argument used for signing.
+.Nm ssh-keygen
+suggests
+.Cm file
+for general use
+.It Ar file
+The file to check
+.It Ar signature
+The signature file
+.It Ar trusted_keys
+Public keys, one per line, in the format of
+.Pa authorized_keys .
+Lines with options are ignored.
+This file must not come from the same place as
+.Ar file .
+.El
+.Sh EXIT STATUS
+0 if the signature is valid, 1 if it is not valid or an error occurred,
+2 if the arguments are wrong.
+.Sh EXAMPLES
+.Bd -literal -offset indent
+$ ssh-keygen -Y sign -n file -f ~/.ssh/id_ed25519 fw.bin
+# dropbearverify -n file fw.bin fw.bin.sig /etc/dropbear/firmware_keys && sysupgrade fw.bin
+.Ed
+.Sh SEE ALSO
+.Xr dropbearkey 1 ,
+.Xr ssh-keygen 1
