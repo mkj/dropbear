@@ -8,7 +8,7 @@ on:
   push:
 jobs:
   build:
-    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         # XXX uncomment the line below to work with act, see https://github.com/nektos/act/issues/996
@@ -22,22 +22,27 @@ jobs:
         # MULTI and NOWRITEV are passed as integers to the build
         include:
           - name: plain linux
+            os: ubuntu-latest
             upload_sizes: 1
             make_target: all scp SCPPROGRESS=1
 
           - name: multi binary
+            os: ubuntu-latest
             multi: 1
             multilink: 1
 
           - name: multi binary, dropbearmulti argv0
+            os: ubuntu-latest
             multi: 1
             multiwrapper: 1
 
           - name: client only
+            os: ubuntu-latest
             runcheck: 'no'
             make_target: PROGRAMS=dbclient
 
           - name: server only
+            os: ubuntu-latest
             runcheck: 'no'
             make_target: PROGRAMS=dropbear
 
@@ -51,6 +56,7 @@ jobs:
             runcheck: 'no'
 
           - name: linux clang
+            os: ubuntu-latest
             cc: clang
             make_target: all scp
 
@@ -58,6 +64,7 @@ jobs:
           # compatibilty. For some reason -std=c89 doesn't enforce
           # early declarations so we specify it anyway.
           - name: c89
+            os: ubuntu-latest
             extracflags: -std=c89 -Wdeclaration-after-statement
             # enable all options
             nondefault: 1
@@ -81,6 +88,7 @@ jobs:
 
           # Check that debug code doesn't bitrot
           - name: DEBUG_TRACE
+            os: ubuntu-latest
             nondefault: 1
             configure_flags: --enable-pam --enable-werror
             localoptions: |
@@ -88,10 +96,12 @@ jobs:
 
           # Check off-by-default options don't bitrot
           - name: nondefault options
+            os: ubuntu-latest
             nondefault: 1
             configure_flags: --enable-pam
 
           - name: most options disabled
+            os: ubuntu-latest
             configure_flags: --disable-harden --disable-zlib --disable-openpty --disable-lastlog
             runcheck: 'no'
             localoptions: |
@@ -129,6 +139,7 @@ jobs:
               #define DROPBEAR_SFTPSERVER 0
 
           - name: no sha1
+            os: ubuntu-latest
             runcheck: 'no'
             # disables all sha1
             localoptions: |
@@ -145,6 +156,7 @@ jobs:
               #define DROPBEAR_CLI_PUBKEY_AUTH 0
 
           - name: pq, no plain x25519
+            os: ubuntu-latest
             localoptions: |
               #define DROPBEAR_CURVE25519 0
 
