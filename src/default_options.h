@@ -247,6 +247,16 @@ group1 in Dropbear server too */
  * interoperability) */
 #define DROPBEAR_ZLIB_WINDOW_BITS 15
 
+/* Allocate ptys with the Linux /dev/ptmx ioctls directly, without
+ * openpty()/grantpt(). For systems where grantpt() fails even though
+ * devpts itself works. Linux only. */
+#define DROPBEAR_LINUX_PTMX 0
+
+/* The default directory containing authorized_keys, overridden by -D.
+ * Homedir is prepended if path begins with ~/
+ */
+#define DROPBEAR_AUTHORIZED_KEYS_DIR "~/.ssh"
+
 /* Whether to do reverse DNS lookups. */
 #define DO_HOST_LOOKUP 0
 

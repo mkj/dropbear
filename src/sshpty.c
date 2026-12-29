@@ -48,6 +48,36 @@
 int
 pty_allocate(int *ptyfd, int *ttyfd, char *namebuf, int namebuflen)
 {
+#if DROPBEAR_LINUX_PTMX
+	/* The same method as busybox: unlock the pty and look up its number with
+	 * ioctls. devpts already creates the slave owned by us, so grantpt()
+	 * isn't needed. */
+	int unlock = 0;
+	int ptn = -1;
+
+	*ptyfd = open("/dev/ptmx", O_RDWR | O_NOCTTY);
+	if (*ptyfd < 0) {
+		dropbear_log(LOG_WARNING,
+				"pty_allocate: /dev/ptmx: %.100s", strerror(errno));
+		return 0;
+	}
+	if (ioctl(*ptyfd, TIOCSPTLCK, &unlock) < 0
+			|| ioctl(*ptyfd, TIOCGPTN, &ptn) < 0) {
+		dropbear_log(LOG_WARNING,
+				"pty_allocate: ptmx ioctl: %.100s", strerror(errno));
+		close(*ptyfd);
+		return 0;
+	}
+	snprintf(namebuf, namebuflen, "/dev/pts/%d", ptn);
+	*ttyfd = open(namebuf, O_RDWR | O_NOCTTY);
+	if (*ttyfd < 0) {
+		dropbear_log(LOG_WARNING,
+				"pty_allocate: %.100s: %.100s", namebuf, strerror(errno));
+		close(*ptyfd);
+		return 0;
+	}
+	return 1;
+#else /* DROPBEAR_LINUX_PTMX */
 #if defined(HAVE_OPENPTY)
 	/* exists in recent (4.4) BSDs and OSF/1 */
 	char *name;
@@ -240,6 +270,7 @@ pty_allocate(int *ptyfd, int *ttyfd, char *namebuf, int namebuflen)
 #endif /* USE_DEV_PTMX */
 #endif /* HAVE__GETPTY */
 #endif /* HAVE_OPENPTY */
+#endif /* DROPBEAR_LINUX_PTMX */
 }
 
 /* Releases the tty.  Its ownership is returned to root, and permissions to 0666. */
@@ -384,8 +415,9 @@ pty_setowner(struct passwd *pw, const char *tty_name)
 	 * this varies depending on the devpts mount options */
 	if (st.st_uid != pw->pw_uid || !(st.st_gid == gid || st.st_gid == pw->pw_gid)) {
 		if (chown(tty_name, pw->pw_uid, gid) < 0) {
-			if (errno == EROFS &&
-			    (st.st_uid == pw->pw_uid || st.st_uid == 0)) {
+			if ((errno == EROFS &&
+			    (st.st_uid == pw->pw_uid || st.st_uid == 0))
+			    || (DROPBEAR_LINUX_PTMX && st.st_uid == pw->pw_uid)) {
 				dropbear_log(LOG_ERR,
 					"chown(%.100s, %u, %u) failed: %.100s",
 						tty_name, (unsigned int)pw->pw_uid, (unsigned int)gid,
@@ -400,7 +432,7 @@ pty_setowner(struct passwd *pw, const char *tty_name)
 
 	if ((st.st_mode & (S_IRWXU|S_IRWXG|S_IRWXO)) != mode) {
 		if (chmod(tty_name, mode) < 0) {
-			if (errno == EROFS &&
+			if ((errno == EROFS || (DROPBEAR_LINUX_PTMX && st.st_uid == pw->pw_uid)) &&
 			    (st.st_mode & (S_IRGRP | S_IROTH)) == 0) {
 				dropbear_log(LOG_ERR,
 					"chmod(%.100s, 0%o) failed: %.100s",

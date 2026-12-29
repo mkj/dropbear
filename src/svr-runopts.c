@@ -175,7 +175,7 @@ void svr_getopts(int argc, char ** argv) {
 	svr_opts.hostkey = NULL;
 	svr_opts.delay_hostkey = 0;
 	svr_opts.pidfile = expand_homedir_path(DROPBEAR_PIDFILE);
-	svr_opts.authorized_keys_dir = "~/.ssh";
+	svr_opts.authorized_keys_dir = DROPBEAR_AUTHORIZED_KEYS_DIR;
 #if DROPBEAR_SVR_LOCALANYFWD
 	svr_opts.nolocaltcp = 0;
 #endif
